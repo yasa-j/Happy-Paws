@@ -2557,5 +2557,297 @@ class PetOwnerController extends Controller
         exit;
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | VET REVIEWS
+    |--------------------------------------------------------------------------
+    */
+
+
+    // Display the Vet Reviews page.
+    
+    // Display the Vet Reviews page.
+    public function vetReviews()
+    {
+        // Allow only logged-in Pet Owners.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        // Load the VetReview model.
+        $reviewModel = $this->model('VetReview');
+
+        // Get reviews from all pet owners.
+        $communityReviews = $reviewModel->getAllReviews();
+
+        // Get the logged-in owner's completed appointments
+        // that have not been reviewed yet.
+        $pendingReviews =
+            $reviewModel->getCompletedAppointmentsWithoutReviews(
+                $userId
+            );
+
+        // Get reviews submitted by the logged-in owner.
+        $myReviews = $reviewModel->getOwnerReviews($userId);
+
+        $data = [
+            'pageTitle' => 'Vet Reviews',
+            'activePage' => 'vetReviews',
+            'communityReviews' => $communityReviews,
+            'pendingReviews' => $pendingReviews,
+            'myReviews' => $myReviews
+        ];
+
+        $this->view('petowner/vet-reviews', $data);
+    }
+
+
+
+    // Submit a new review for a completed appointment.
+    public function submitVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $appointmentId = isset($_POST['appointment_id'])
+            ? (int) $_POST['appointment_id']
+            : 0;
+
+        $rating = isset($_POST['rating'])
+            ? (int) $_POST['rating']
+            : 0;
+
+        $reviewText = trim($_POST['review_text'] ?? '');
+
+        // Validate the appointment ID.
+        if ($appointmentId <= 0) {
+            $_SESSION['review_message'] =
+                'Please select a valid appointment.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the rating.
+        if ($rating < 1 || $rating > 5) {
+            $_SESSION['review_message'] =
+                'Please select a rating between 1 and 5 stars.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the written review.
+        if ($reviewText === '') {
+            $_SESSION['review_message'] =
+                'Please enter your review before submitting.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if (mb_strlen($reviewText) > 5000) {
+            $_SESSION['review_message'] =
+                'Your review cannot exceed 5000 characters.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        $result = $reviewModel->createReview(
+            $appointmentId,
+            $userId,
+            $rating,
+            $reviewText
+        );
+
+        if ($result) {
+            $_SESSION['review_message'] =
+                'Your review has been submitted successfully.';
+        } else {
+            $_SESSION['review_message'] =
+                'Unable to submit your review. Make sure the appointment '
+                . 'is completed and has not already been reviewed.';
+        }
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+
+    // Update an existing review belonging to the logged-in owner.
+    public function updateVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $reviewId = isset($_POST['review_id'])
+            ? (int) $_POST['review_id']
+            : 0;
+
+        $rating = isset($_POST['rating'])
+            ? (int) $_POST['rating']
+            : 0;
+
+        $reviewText = trim($_POST['review_text'] ?? '');
+
+        // Validate the review ID.
+        if ($reviewId <= 0) {
+            $_SESSION['review_message'] =
+                'Invalid review selected.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the rating.
+        if ($rating < 1 || $rating > 5) {
+            $_SESSION['review_message'] =
+                'Please select a rating between 1 and 5 stars.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the written review.
+        if ($reviewText === '') {
+            $_SESSION['review_message'] =
+                'Please enter your review before saving.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if (mb_strlen($reviewText) > 5000) {
+            $_SESSION['review_message'] =
+                'Your review cannot exceed 5000 characters.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        // Check whether this review belongs to the logged-in owner.
+        $existingReview = $reviewModel->getReviewById(
+            $reviewId,
+            $userId
+        );
+
+        if (!$existingReview) {
+            $_SESSION['review_message'] =
+                'Review not found or you do not have permission to edit it.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $result = $reviewModel->updateReview(
+            $reviewId,
+            $userId,
+            $rating,
+            $reviewText
+        );
+
+        $_SESSION['review_message'] = $result
+            ? 'Your review has been updated successfully.'
+            : 'Unable to update your review. Please try again.';
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+
+    // Delete a review belonging to the logged-in owner.
+    public function deleteVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $reviewId = isset($_POST['review_id'])
+            ? (int) $_POST['review_id']
+            : 0;
+
+        if ($reviewId <= 0) {
+            $_SESSION['review_message'] =
+                'Invalid review selected.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        // Verify that the review belongs to this owner.
+        $existingReview = $reviewModel->getReviewById(
+            $reviewId,
+            $userId
+        );
+
+        if (!$existingReview) {
+            $_SESSION['review_message'] =
+                'Review not found or you do not have permission to delete it.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if ($reviewModel->deleteReview($reviewId, $userId)) {
+            $_SESSION['review_message'] =
+                'Your review has been deleted successfully.';
+        } else {
+            $_SESSION['review_message'] =
+                'Unable to delete your review. Please try again.';
+        }
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+
 }
 

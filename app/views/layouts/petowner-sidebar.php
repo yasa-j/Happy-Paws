@@ -308,6 +308,23 @@ $activePage = $activePage ?? '';
 
         </a>
 
+        <!-- Vet Reviews -->
+        <a href="<?php echo URLROOT; ?>/petowner/vetReviews"
+           class="sidebar-link
+           <?php echo ($activePage == 'vetReviews') ? 'active' : ''; ?>">
+
+            <span class="sidebar-icon">
+
+                <img src="<?php echo URLROOT; ?>/Assets/star.png"
+                    alt="Vet Reviews">
+
+            </span>
+
+            <span>Vet Reviews</span>
+
+        </a>
+        
+
 
         <!-- ================= PROFILE ================= -->
 
