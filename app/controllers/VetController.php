@@ -17,6 +17,7 @@ private $vaccinationModel;
 private $appointmentModel;
 private $petModel;
 private $medicalRecordModel;
+private $vetScheduleModel;
 
 
 public function __construct()
@@ -51,6 +52,7 @@ public function __construct()
     $this->appointmentModel = $this->model('Appointment');
     $this->petModel = $this->model('Pet');
     $this->medicalRecordModel = $this->model('MedicalRecord');
+    $this->vetScheduleModel = $this->model('VetSchedule');
 }
     /*
     |--------------------------------------------------------------------------
@@ -59,16 +61,96 @@ public function __construct()
     */
 
     public function index()
-    {
-        $data = [
-            'title' => 'Vet Dashboard'
-        ];
+{
+    // Get logged-in veterinarian ID
+    $vetId = (int)($_SESSION['staff_user_id'] ?? 0);
 
-        $this->view(
-            'vet/dashboard',
-            $data
-        );
+    if ($vetId <= 0) {
+        $this->redirect('staffauth/login');
+        return;
     }
+
+    // Get dashboard statistics
+    $stats = $this->appointmentModel
+                  ->getDashboardStats($vetId);
+
+    // Get today's appointments
+    $todayAppointments = $this->appointmentModel
+                              ->getDashboardTodayAppointments($vetId);
+
+    // Get next two appointments
+    $upNext = $this->appointmentModel
+                   ->getDashboardUpNext($vetId);
+
+    // Get veterinarian name
+    $vet = $this->appointmentModel
+                ->getDashboardVetName($vetId);
+
+    // Get average rating
+$rating = $this->appointmentModel
+               ->getDashboardAverageRating($vetId);
+
+// Get individual star rating counts
+$ratingCounts = $this->appointmentModel
+                     ->getDashboardRatingCounts($vetId);
+    // Get recent medical records
+    $recentRecords = $this->medicalRecordModel
+                          ->getRecentRecordsForVet($vetId);
+
+    // Get weekly appointment counts
+$weeklyRows = $this->appointmentModel
+                   ->getDashboardWeeklyCounts($vetId);
+
+// Prepare counts for Monday to Sunday
+$weeklyCounts = [0, 0, 0, 0, 0, 0, 0];
+
+foreach ($weeklyRows as $row) {
+
+    $day = (int)$row->day_number;
+
+    if ($day >= 0 && $day <= 6) {
+        $weeklyCounts[$day] = (int)$row->total;
+    }
+}                      
+
+    $data = [
+
+        'title' => 'Vet Dashboard',
+
+        'vetName' => $vet
+            ? trim($vet->first_name . ' ' . $vet->last_name)
+            : 'Veterinarian',
+
+        'todayDate' => date('M d, Y'),
+
+        'totalToday' => (int)($stats->total_today ?? 0),
+
+        'completedToday' => (int)($stats->completed_today ?? 0),
+
+'pendingToday' => max(
+    0,
+    (int)($stats->total_today ?? 0) -
+    (int)($stats->completed_today ?? 0)
+),
+
+'ratingCounts' => $ratingCounts,
+        'averageRating' => $rating->average_rating !== null
+            ? number_format((float)$rating->average_rating, 1)
+            : '0.0',
+
+        'totalReviews' => (int)($rating->total_reviews ?? 0),
+
+        'todayAppointments' => $todayAppointments,
+
+        'upNext' => $upNext,
+
+        'recentRecords' => $recentRecords,
+        'weeklyCounts' => $weeklyCounts,
+
+    ];
+
+    $this->view('vet/dashboard', $data);
+}
 
 
     /*
@@ -78,44 +160,187 @@ public function __construct()
     */
 
     public function schedule()
-    {
-        // The vet who is logged in (set in StaffAuth login)
-        $vetId = (int)($_SESSION['staff_user_id'] ?? 0);
+{
+    $vetId = (int)($_SESSION['staff_user_id'] ?? 0);
 
-        // Only this vet's appointments come back from the database
-        $rows = $this->appointmentModel
-                     ->getAppointmentsForVetSchedule($vetId);
+    // Get appointments belonging to the logged-in veterinarian
+    $rows = $this->appointmentModel
+                 ->getAppointmentsForVetSchedule($vetId);
 
-        // Group by date: ['2026-10-28' => [appointment, appointment], ...]
-        $appointmentsByDate = [];
+    // Group appointments by date
+    $appointmentsByDate = [];
 
-        foreach ($rows as $row) {
+    foreach ($rows as $row) {
 
-            $appointmentsByDate[$row->appointment_date][] = [
-                'id'       => (int)$row->appointment_id,
-                'time'     => substr($row->appointment_time, 0, 5),
-                'duration' => ($row->duration_minutes ?? 30) . ' min',
-                'pet'      => $row->pet_name,
-                'owner'    => trim(
-                    $row->owner_first_name . ' ' . $row->owner_last_name
-                ),
-                'purpose'  => !empty($row->service_name)
-                    ? $row->service_name
-                    : $row->reason,
-                'status'   => $row->status
-            ];
-        }
+        $appointmentsByDate[$row->appointment_date][] = [
+            'id'       => (int)$row->appointment_id,
 
-        $data = [
-            'title' => 'Schedule',
-            'appointmentsByDate' => $appointmentsByDate
+            'time'     => substr($row->appointment_time, 0, 5),
+
+            'duration' => ($row->duration_minutes ?? 30) . ' min',
+
+            'pet'      => $row->pet_name,
+
+            'owner'    => trim(
+                $row->owner_first_name . ' ' .
+                $row->owner_last_name
+            ),
+
+            'purpose'  => !empty($row->service_name)
+                ? $row->service_name
+                : $row->reason,
+
+            'status'   => $row->status
         ];
+    }
 
-        $this->view(
-            'vet/schedule',
-            $data
+    // Get unavailable dates and times for this veterinarian
+    $unavailability = $this->vetScheduleModel
+                           ->getUnavailabilityByVet($vetId);
+
+    $data = [
+        'title' => 'Schedule',
+
+        'appointmentsByDate' => $appointmentsByDate,
+
+        'unavailability' => $unavailability,
+
+        'editingUnavailability' => null,
+
+        'activeTab' => $_GET['tab'] ?? 'my-schedule',
+
+        'scheduleMessage' => $_SESSION['schedule_message'] ?? '',
+
+        'scheduleError' => $_SESSION['schedule_error'] ?? ''
+    ];
+
+    unset(
+        $_SESSION['schedule_message'],
+        $_SESSION['schedule_error']
+    );
+
+    // Check whether an unavailable period is being edited
+    $editId = (int)($_GET['edit_unavailability'] ?? 0);
+
+    if ($editId > 0) {
+
+        $data['editingUnavailability'] =
+            $this->vetScheduleModel->getUnavailabilityById(
+                $editId,
+                $vetId
+            );
+
+        $data['activeTab'] = 'update-schedule';
+    }
+
+    $this->view('vet/schedule', $data);
+}
+
+public function saveUnavailability()
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+
+        $this->redirect('vet/schedule');
+
+        return;
+    }
+
+    $vetId = (int)($_SESSION['staff_user_id'] ?? 0);
+
+    $unavailabilityId = (int)(
+        $_POST['unavailability_id'] ?? 0
+    );
+
+    $date = trim($_POST['unavailable_date'] ?? '');
+
+    $startTime = trim($_POST['start_time'] ?? '');
+
+    $endTime = trim($_POST['end_time'] ?? '');
+
+    $reason = trim($_POST['reason'] ?? '');
+
+    // Validate date
+    $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
+
+    $validDate = (
+        $dateObject &&
+        $dateObject->format('Y-m-d') === $date
+    );
+
+    // Validate time format
+    $validTimes =
+        preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $startTime) &&
+        preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $endTime);
+
+    if (
+        $vetId <= 0 ||
+        !$validDate ||
+        !$validTimes ||
+        $startTime >= $endTime ||
+        $reason === ''
+    ) {
+
+        $_SESSION['schedule_error'] =
+            'Please enter a valid date, start time, end time and reason. The end time must be later than the start time.';
+
+        $this->redirect(
+            'vet/schedule?tab=update-schedule'
+        );
+
+        return;
+    }
+
+    $record = [
+
+        'vet_id' => $vetId,
+
+        'unavailable_date' => $date,
+
+        'start_time' => strlen($startTime) === 5
+            ? $startTime . ':00'
+            : $startTime,
+
+        'end_time' => strlen($endTime) === 5
+            ? $endTime . ':00'
+            : $endTime,
+
+        'reason' => $reason
+    ];
+
+    // Update an existing unavailable period
+    if ($unavailabilityId > 0) {
+
+        $saved = $this->vetScheduleModel->updateUnavailability(
+            $unavailabilityId,
+            $vetId,
+            $record
+        );
+
+    } else {
+
+        // Insert a new unavailable period
+        $saved = $this->vetScheduleModel->createUnavailability(
+            $record
         );
     }
+
+    if ($saved) {
+
+        $_SESSION['schedule_message'] =
+            $unavailabilityId > 0
+                ? 'Unavailable time updated successfully.'
+                : 'Unavailable time added successfully.';
+
+    } else {
+
+        $_SESSION['schedule_error'] =
+            'The unavailable time could not be saved. Please try again.';
+    }
+
+    $this->redirect(
+        'vet/schedule?tab=update-schedule'
+    );
+}
 
 
     /*
@@ -133,16 +358,25 @@ public function __construct()
         return;
     }
 
+    // Get today's appointments
     $todayAppointments =
         $this->appointmentModel->getTodayAppointments($vetId);
 
+    // Get upcoming appointments
     $upcomingAppointments =
-    $this->appointmentModel->getUpcomingAppointmentsForVet($vetId);
+        $this->appointmentModel->getUpcomingAppointmentsForVet($vetId);
+
+    // Get all registered pets from the database
+    $allPets = $this->petModel->getAllPetsForVet();
 
     $data = [
         'title' => 'Health Records',
+
         'todayAppointments' => $todayAppointments,
-        'upcomingAppointments' => $upcomingAppointments
+
+        'upcomingAppointments' => $upcomingAppointments,
+
+        'allPets' => $allPets
     ];
 
     $this->view('vet/health-records', $data);
@@ -155,148 +389,419 @@ public function __construct()
     |--------------------------------------------------------------------------
     */
 
-    public function healthRecordDetails($petId)
-    {
-        $pet = $this->petModel->getPetByIdForVet($petId);
+ public function healthRecordDetails($petId)
+{
+    $petId = (int)$petId;
 
-if (!$pet) {
-    die('Pet not found.');
-}
-// Retrieve saved medical records for this pet
-$medicalRecords = $this->medicalRecordModel->getByPetId($petId);
+    // Retrieve pet information
+    $pet = $this->petModel->getPetByIdForVet($petId);
 
-// Retrieve medicines saved for this pet
-$medicines = $this->medicalRecordModel->getMedicinesByPetId($petId);
+    if (!$pet) {
+        die('Pet not found.');
+    }
 
-     // Get vaccinations from database
-$vaccinationsFromDatabase =
-    $this->vaccinationModel->getByPetId($petId);
+    // Retrieve medical records
+    $medicalRecords =
+        $this->medicalRecordModel->getByPetId($petId);
 
-$vaccinations = [];
+    // Retrieve medicines
+    $medicines =
+        $this->medicalRecordModel->getMedicinesByPetId($petId);
 
-foreach ($vaccinationsFromDatabase as $vaccination) {
+    // Retrieve all saved vaccination records
+    $vaccinationsFromDatabase =
+        $this->vaccinationModel->getByPetId($petId);
 
-    $vaccinations[] = [
+    $vaccinations = [];
 
-        'id' => $vaccination->vaccination_id,
+    $dueVaccinations = [];
 
-        'date' => !empty($vaccination->administered_date)
-            ? date(
-                'M d, Y',
-                strtotime($vaccination->administered_date)
-            )
-            : '--',
+    $upcomingVaccinations = [];
 
-        'vaccine' => $vaccination->vaccine_name,
+    // Today's date
+    $today = new DateTimeImmutable('today');
 
-        'status' => $vaccination->status,
-
-        'next_due' => !empty($vaccination->next_due_date)
-    ? date(
-        'M d, Y',
-        strtotime($vaccination->next_due_date)
-    )
-    : '--',
-
-        'status_class' =>
-            strtolower($vaccination->status) === 'completed'
-                ? 'completed'
-                : 'due'
-    ];
-}
+    // One calendar month from today
+    $oneMonthLater = $today->modify('+1 month');
 
 
-        /*
-        |--------------------------------------------------------------------------
-        | Page Data
-        |--------------------------------------------------------------------------
-        */
+    // =================================================
+    // 1. VACCINATION HISTORY
+    // =================================================
 
-        $data = [
+    foreach ($vaccinationsFromDatabase as $vaccination) {
 
-            'title' => 'Luna - Medical Record',
+        $status = $vaccination->status ?? 'Unknown';
 
+        $vaccinations[] = [
 
-            /*
-            |--------------------------------------------------------------------------
-            | Pet
-            |--------------------------------------------------------------------------
-            */
+            'id' => $vaccination->vaccination_id,
 
-          'pet' => [
+            'date' => !empty($vaccination->administered_date)
+                ? date('M d, Y', strtotime($vaccination->administered_date))
+                : '--',
 
-    'id' => $pet->pet_id,
+            'vaccine' => $vaccination->vaccine_name,
 
-    'name' => $pet->name,
+            'status' => $status,
 
-    'type' => $pet->species,
+            'next_due' => !empty($vaccination->next_due_date)
+                ? date('M d, Y', strtotime($vaccination->next_due_date))
+                : '--',
 
-    'breed' => $pet->breed,
-
-    'gender' => $pet->gender,
-
-    'age' => $pet->date_of_birth,
-
-    'weight' => $pet->weight_kg . ' kg',
-
-    'owner' => trim(
-        $pet->owner_first_name . ' ' . $pet->owner_last_name
-    ),
-
-    'image' => strtolower($pet->species)
-
-],
-
-            /*
-            |--------------------------------------------------------------------------
-            | Vaccinations
-            |--------------------------------------------------------------------------
-            */
-
-            'vaccinations' =>
-                $vaccinations,
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Allergies
-            |--------------------------------------------------------------------------
-            */
-
-            'allergies' => [
-
-                'Penicillin',
-
-                'Certain Pollens',
-
-                'Flea Saliva (Mild)'
-
-            ],
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Medications
-            |--------------------------------------------------------------------------
-            */
-'medicines' => $medicines,
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Treatments
-            |--------------------------------------------------------------------------
-            */
-
-            'medicalRecords' => $medicalRecords,
+            'status_class' =>
+                strtolower($status) === 'completed'
+                    ? 'completed'
+                    : 'due'
         ];
+    }
 
 
-        $this->view(
-            'vet/health-record-details',
-            $data
+    // =================================================
+    // 2. FIND THE LATEST COMPLETED VACCINATION
+    //    FOR EACH VACCINE
+    // =================================================
+
+    $latestCompleted = [];
+
+    // Sort newest administration first
+    usort(
+        $vaccinationsFromDatabase,
+        function ($a, $b) {
+
+            $dateComparison =
+                strcmp(
+                    $b->administered_date ?? '',
+                    $a->administered_date ?? ''
+                );
+
+            if ($dateComparison !== 0) {
+                return $dateComparison;
+            }
+
+            return (int)$b->vaccination_id
+                <=> (int)$a->vaccination_id;
+        }
+    );
+
+    foreach ($vaccinationsFromDatabase as $record) {
+
+        if (
+            strtolower(trim($record->status ?? ''))
+            !== 'completed'
+        ) {
+            continue;
+        }
+
+        // Identify catalog vaccines using their ID.
+        // Manual vaccines are identified by their name.
+        if (!empty($record->vaccine_id)) {
+
+            $key = 'id_' . (int)$record->vaccine_id;
+
+        } else {
+
+            $key = 'name_' .
+                strtolower(trim($record->vaccine_name ?? ''));
+        }
+
+        // The records are sorted newest first.
+        // Therefore, keep only the latest completed record.
+        if (!isset($latestCompleted[$key])) {
+
+            $latestCompleted[$key] = $record;
+        }
+    }
+
+
+    // =================================================
+// 3. DUE AND UPCOMING FROM SAVED NEXT DUE DATES
+// =================================================
+
+foreach ($latestCompleted as $record) {
+
+    // No next due date means no future vaccination
+    if (empty($record->next_due_date)) {
+        continue;
+    }
+
+    $nextDueDate = DateTimeImmutable::createFromFormat(
+        '!Y-m-d',
+        substr($record->next_due_date, 0, 10)
+    );
+
+    if ($nextDueDate === false) {
+        continue;
+    }
+
+    $vaccineId = (int)($record->vaccine_id ?? 0);
+
+    // Default for manually entered vaccines
+    $nextDoseLabel = 'Next';
+
+    // =========================================
+    // REGISTERED VACCINES
+    // =========================================
+
+    if ($vaccineId > 0) {
+
+        $currentDose = (int)($record->dose_number ?? 1);
+
+        // Check whether the current dose exists
+        $currentSchedule =
+            $this->vaccinationModel->getScheduleByVaccineAndDose(
+                $vaccineId,
+                $currentDose
+            );
+
+        if (!$currentSchedule) {
+            continue;
+        }
+
+        // Check whether another dose exists
+        $nextSchedule =
+            $this->vaccinationModel->getNextDoseSchedule(
+                $vaccineId,
+                $currentDose
+            );
+
+        if ($nextSchedule) {
+
+            // A valid next dose exists
+            $nextDoseLabel = (int)$nextSchedule->dose_number;
+
+        } else {
+
+            // No next dose. Check for a booster.
+            $boosterMonths =
+                (int)($currentSchedule->booster_interval_months ?? 0);
+
+            if ($boosterMonths > 0) {
+
+                $nextDoseLabel = 'Booster';
+
+            } else {
+
+                // No next dose and no booster.
+                // Do not display this vaccination.
+                continue;
+            }
+        }
+    }
+
+    // =========================================
+    // PREPARE VACCINATION DATA
+    // =========================================
+
+    $vaccineData = [
+
+        'vaccine_id' => $vaccineId,
+
+        'vaccine' => $record->vaccine_name,
+
+        'dose' => $nextDoseLabel,
+
+        'due_date' => $nextDueDate->format('M d, Y'),
+
+        'due_date_raw' => $nextDueDate->format('Y-m-d')
+    ];
+
+    // =========================================
+    // DUE AND UPCOMING CLASSIFICATION
+    // =========================================
+
+    if ($nextDueDate <= $today) {
+
+        $dueVaccinations[] = $vaccineData;
+
+    } elseif ($nextDueDate <= $oneMonthLater) {
+
+        $upcomingVaccinations[] = $vaccineData;
+    }
+}
+
+
+    // =================================================
+    // 4. INITIAL AGE-BASED VACCINATION RECOMMENDATIONS
+    // =================================================
+
+    $species = ucfirst(
+        strtolower(trim($pet->species ?? ''))
+    );
+
+    $dateOfBirth = false;
+
+    if (
+        in_array($species, ['Dog', 'Cat'], true) &&
+        !empty($pet->date_of_birth)
+    ) {
+
+        $dateOfBirth = DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $pet->date_of_birth
         );
     }
+
+    if (
+        $dateOfBirth !== false &&
+        $dateOfBirth <= $today
+    ) {
+
+        $schedules =
+            $this->vaccinationModel
+                 ->getActiveSchedulesBySpecies($species);
+
+        foreach ($schedules as $schedule) {
+
+            $vaccineId = (int)$schedule->vaccine_id;
+
+            $key = 'id_' . $vaccineId;
+
+            /*
+             * If this vaccine already has a completed
+             * vaccination record, do not calculate
+             * another age-based dose.
+             *
+             * Its saved next_due_date controls
+             * its future Due and Upcoming status.
+             */
+
+            if (isset($latestCompleted[$key])) {
+                continue;
+            }
+
+            // Only calculate the initial dose here.
+            if ((int)$schedule->dose_number !== 1) {
+                continue;
+            }
+
+            if ($schedule->recommended_age_weeks === null) {
+                continue;
+            }
+
+            // Calculate initial recommended date
+            $expectedDate = $dateOfBirth->modify(
+                '+' .
+                (int)$schedule->recommended_age_weeks .
+                ' weeks'
+            );
+
+            $vaccineData = [
+
+    'vaccine_id' => (int)$schedule->vaccine_id,
+
+    'vaccine' => $schedule->vaccine_name,
+
+    'dose' => (int)$schedule->dose_number,
+
+    'due_date' => $expectedDate->format('M d, Y'),
+
+    'due_date_raw' => $expectedDate->format('Y-m-d')
+];
+            if ($expectedDate <= $today) {
+
+                $dueVaccinations[] = $vaccineData;
+
+            } elseif ($expectedDate <= $oneMonthLater) {
+
+                $upcomingVaccinations[] = $vaccineData;
+            }
+        }
+    }
+
+
+    // =================================================
+    // 5. PET AGE DISPLAY
+    // =================================================
+
+    $ageDisplay = '--';
+
+    if (
+        $dateOfBirth !== false &&
+        $dateOfBirth <= $today
+    ) {
+
+        $ageDifference = $dateOfBirth->diff($today);
+
+        if ($ageDifference->y > 0) {
+
+            $ageDisplay = $ageDifference->y . ' years';
+
+            if ($ageDifference->m > 0) {
+                $ageDisplay .= ', ' .
+                    $ageDifference->m . ' months';
+            }
+
+        } elseif ($ageDifference->m > 0) {
+
+            $ageDisplay = $ageDifference->m . ' months';
+
+            if ($ageDifference->d > 0) {
+                $ageDisplay .= ', ' .
+                    $ageDifference->d . ' days';
+            }
+
+        } else {
+
+            $ageDisplay = $ageDifference->d . ' days';
+        }
+    }
+
+
+    // =================================================
+    // 6. PAGE DATA
+    // =================================================
+
+    $data = [
+
+        'title' => $pet->name . ' - Medical Record',
+
+        'pet' => [
+
+            'id' => $pet->pet_id,
+
+            'name' => $pet->name,
+
+            'type' => $pet->species,
+
+            'breed' => $pet->breed,
+
+            'gender' => $pet->gender,
+
+            'age' => $ageDisplay,
+
+            'weight' => $pet->weight_kg . ' kg',
+
+            'owner' => trim(
+                $pet->owner_first_name . ' ' .
+                $pet->owner_last_name
+            ),
+
+            'image' => strtolower($pet->species)
+        ],
+
+        'vaccinations' => $vaccinations,
+
+        'dueVaccinations' => $dueVaccinations,
+
+        'upcomingVaccinations' => $upcomingVaccinations,
+
+        'allergies' => [
+            'Penicillin',
+            'Certain Pollens',
+            'Flea Saliva (Mild)'
+        ],
+
+        'medicines' => $medicines,
+
+        'medicalRecords' => $medicalRecords
+    ];
+
+    $this->view(
+        'vet/health-record-details',
+        $data
+    );
+}
 
 
     /*
@@ -305,43 +810,81 @@ foreach ($vaccinationsFromDatabase as $vaccination) {
     |--------------------------------------------------------------------------
     */
 
-    public function addVaccination($petId = 1)
-    {
+   public function addVaccination($petId = null)
+{
+    $petId = (int)$petId;
 
-        $data = [
-
-            'title' =>
-                'Add Vaccination Record',
-
-
-            'pet' => [
-
-                 'id' => $petId,
-
-                'name' => 'Luna',
-
-                'type' => 'Cat',
-
-                'breed' => 'Persian Cat',
-
-                'gender' => 'Female',
-
-                'owner' => 'Emily Tan',
-
-                'age' => '3 Years',
-
-                'weight' => '4.2 kg'
-
-            ]
-
-        ];
-
-
-        $this->view(
-            'vet/add-vaccination',
-            $data
-        );
+    if ($petId <= 0) {
+        die('Invalid pet ID.');
     }
+
+    $pet = $this->petModel->getPetByIdForVet($petId);
+
+    if (!$pet) {
+        die('Pet not found.');
+    }
+
+    $species = ucfirst(strtolower(trim($pet->species)));
+
+    if (!in_array($species, ['Dog', 'Cat'], true)) {
+        die('Invalid pet species.');
+    }
+
+    // Get available vaccines
+    $availableVaccines =
+        $this->vaccinationModel->getActiveVaccinesBySpecies($species);
+
+    // Get selected vaccine
+    $vaccineId = (int)($_GET['vaccine_id'] ?? 0);
+
+    // Get selected dose
+    $dose = (int)($_GET['dose'] ?? 1);
+
+    if ($dose <= 0) {
+        $dose = 1;
+    }
+
+    $selectedVaccine = null;
+
+    if ($vaccineId > 0) {
+
+        $selectedVaccine =
+            $this->vaccinationModel->getCatalogVaccineById($vaccineId);
+
+        if (
+            !$selectedVaccine ||
+            strcasecmp($selectedVaccine->species, $species) !== 0
+        ) {
+            die('Invalid vaccine selected.');
+        }
+    }
+
+    $data = [
+        'title' => 'Add Vaccination Record',
+
+        'pet' => [
+            'id' => $pet->pet_id,
+            'name' => $pet->name,
+            'type' => $species,
+            'breed' => $pet->breed ?? '',
+            'gender' => $pet->gender ?? '',
+            'owner' => trim(
+                ($pet->owner_first_name ?? '') . ' ' .
+                ($pet->owner_last_name ?? '')
+            ),
+            'age' => $pet->date_of_birth ?? '',
+            'weight' => $pet->weight_kg ?? ''
+        ],
+
+        'availableVaccines' => $availableVaccines,
+
+        'selectedVaccine' => $selectedVaccine,
+
+        'selectedDose' => $dose
+    ];
+
+    $this->view('vet/add-vaccination', $data);
+}
 
 
     /*
@@ -350,94 +893,325 @@ foreach ($vaccinationsFromDatabase as $vaccination) {
     |--------------------------------------------------------------------------
     */
 
-   public function saveVaccination()
+ public function saveVaccination()
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header(
-            'Location: ' .
-            URLROOT .
-            '/index.php?url=vet/healthRecords'
-        );
-        exit;
+        $this->redirect('vet/healthRecords');
+        return;
     }
 
-    // Make sure a veterinarian is logged in
+    // Check veterinarian login
     if (
-        !isset($_SESSION['staff_logged_in']) ||
-        !isset($_SESSION['staff_role']) ||
-        $_SESSION['staff_role'] !== 'veterinarian'
+        empty($_SESSION['staff_logged_in']) ||
+        empty($_SESSION['staff_user_id']) ||
+        ($_SESSION['staff_role'] ?? '') !== 'veterinarian'
     ) {
-        header(
-            'Location: ' .
-            URLROOT .
-            '/index.php?url=staffauth/login'
-        );
-        exit;
+        $this->redirect('staffauth/login');
+        return;
     }
 
-    // Pet selected from the form
+    // Get pet information
     $petId = (int)($_POST['pet_id'] ?? 0);
 
-    // Logged-in veterinarian
-    $vetId = (int)($_SESSION['staff_user_id'] ?? 0);
+    $vetId = (int)$_SESSION['staff_user_id'];
 
-    // Form values
-    $vaccineName = trim($_POST['vaccine_name'] ?? '');
+    $pet = $this->petModel->getPetByIdForVet($petId);
+
+    if (!$pet) {
+        die('Pet not found.');
+    }
+
+    $species = ucfirst(strtolower(trim($pet->species)));
+
+    if (!in_array($species, ['Dog', 'Cat'], true)) {
+        die('Invalid pet species.');
+    }
+
+    // Get form information
+    $vaccineId = (int)($_POST['vaccine_id'] ?? 0);
+
+    $doseNumber = (int)($_POST['dose_number'] ?? 1);
+
+    $dateGiven = trim($_POST['date_given'] ?? '');
+
     $manufacturer = trim($_POST['manufacturer'] ?? '');
-    $vaccinationType = trim($_POST['vaccination_type'] ?? '');
-    $dateGiven = $_POST['date_given'] ?? '';
-    $nextDueDate = $_POST['next_due_date'] ?? '';
+
     $status = trim($_POST['status'] ?? '');
+
     $notes = trim($_POST['notes'] ?? '');
 
-    // Your current form does not have a batch number field
-    $batchNumber = '';
+    $manualNextDue = trim($_POST['next_due_date'] ?? '');
 
-    // Validate required fields
+    $batchNumber = trim($_POST['batch_number'] ?? '');
+
+    // Validate dose
+    if ($doseNumber <= 0) {
+        die('Invalid dose number.');
+    }
+
+    // =========================================
+    // REGISTERED VACCINE
+    // =========================================
+
+    if ($vaccineId > 0) {
+
+        $catalogVaccine =
+            $this->vaccinationModel->getCatalogVaccineById($vaccineId);
+
+        if (
+            !$catalogVaccine ||
+            strcasecmp($catalogVaccine->species, $species) !== 0
+        ) {
+            die('Invalid vaccine selected.');
+        }
+
+        $vaccineName = $catalogVaccine->vaccine_name;
+
+        $vaccinationType = $catalogVaccine->category;
+
+        // Get current dose schedule
+        // Check whether this vaccine has a configured schedule
+
+$hasSchedule =
+    $this->vaccinationModel->hasActiveScheduleForVaccine($vaccineId);
+
+
+// Retrieve the selected dose schedule
+
+$currentSchedule =
+    $this->vaccinationModel->getScheduleByVaccineAndDose(
+        $vaccineId,
+        $doseNumber
+    );
+
+
+// If schedules exist but this particular dose doesn't,
+// don't allow an incorrect dose number.
+
+if ($hasSchedule && !$currentSchedule) {
+
+    die(
+        'Dose ' . $doseNumber .
+        ' is not configured for this vaccine. ' .
+        'Please check the vaccination schedule.'
+    );
+
+}
+
+
+// Get next dose if a schedule exists
+
+$nextSchedule = null;
+
+if ($currentSchedule) {
+
+    $nextSchedule =
+        $this->vaccinationModel->getNextDoseSchedule(
+            $vaccineId,
+            $doseNumber
+        );
+
+}
+
+        // Get next dose schedule
+        $nextSchedule =
+            $this->vaccinationModel->getNextDoseSchedule(
+                $vaccineId,
+                $doseNumber
+            );
+
+    }
+
+    // =========================================
+    // MANUALLY ENTERED VACCINE
+    // =========================================
+
+    else {
+
+        $vaccineName = trim(
+            $_POST['other_vaccine_name'] ?? ''
+        );
+
+        $vaccinationType = trim(
+            $_POST['manual_vaccination_type'] ?? ''
+        );
+
+        if ($vaccineName === '') {
+            die('Please enter the vaccine name.');
+        }
+
+        if ($vaccinationType === '') {
+            die('Please select a vaccine type.');
+        }
+
+        $currentSchedule = null;
+
+        $nextSchedule = null;
+    }
+
+    // =========================================
+    // VALIDATE REQUIRED FIELDS
+    // =========================================
+
     if (
         $petId <= 0 ||
         $vetId <= 0 ||
-        $vaccineName === '' ||
         $dateGiven === '' ||
-        $vaccinationType === '' ||
-        $status === ''
+        $status !== 'Completed'
     ) {
-        die('Please fill in all required vaccination fields.');
+        die('Please complete all required fields.');
     }
 
-    // Prepare data for database
+    // Validate administered date
+    $dateObject = DateTimeImmutable::createFromFormat(
+        '!Y-m-d',
+        $dateGiven
+    );
+
+    if (
+        !$dateObject ||
+        $dateObject->format('Y-m-d') !== $dateGiven ||
+        $dateGiven > date('Y-m-d')
+    ) {
+        die('Please enter a valid vaccination date.');
+    }
+
+    // =========================================
+    // CALCULATE NEXT DUE DATE
+    // =========================================
+
+    $nextDueDate = null;
+
+    if ($vaccineId > 0) {
+
+        // CASE 1: Another scheduled dose exists
+
+        if ($nextSchedule) {
+
+            $intervalDays =
+                (int)($nextSchedule->interval_after_previous_days ?? 0);
+
+            if ($intervalDays > 0) {
+
+                // Calculate from actual administration date
+
+                $nextDueDate = $dateObject
+                    ->modify('+' . $intervalDays . ' days')
+                    ->format('Y-m-d');
+
+            } elseif (
+                $nextSchedule->recommended_age_weeks !== null &&
+                !empty($pet->date_of_birth)
+            ) {
+
+                // Use recommended age if no interval exists
+
+                $dob = new DateTimeImmutable($pet->date_of_birth);
+
+                $expectedDate = $dob->modify(
+                    '+' .
+                    (int)$nextSchedule->recommended_age_weeks .
+                    ' weeks'
+                );
+
+                if ($expectedDate > $dateObject) {
+                    $nextDueDate = $expectedDate->format('Y-m-d');
+                }
+            }
+        }
+
+        // CASE 2: No next dose, but booster exists
+
+        elseif ($currentSchedule) {
+
+            $boosterMonths =
+                (int)($currentSchedule->booster_interval_months ?? 0);
+
+            if ($boosterMonths > 0) {
+
+                $nextDueDate = $dateObject
+                    ->modify('+' . $boosterMonths . ' months')
+                    ->format('Y-m-d');
+
+            }
+        }
+
+    }
+
+    // =========================================
+    // MANUAL VACCINE NEXT DUE DATE
+    // =========================================
+
+    else {
+
+        if ($manualNextDue !== '') {
+
+            $manualDate = DateTimeImmutable::createFromFormat(
+                '!Y-m-d',
+                $manualNextDue
+            );
+
+            if (
+                !$manualDate ||
+                $manualDate->format('Y-m-d') !== $manualNextDue ||
+                $manualNextDue < $dateGiven
+            ) {
+                die('Invalid next due date.');
+            }
+
+            $nextDueDate = $manualNextDue;
+        }
+    }
+
+    // =========================================
+    // SAVE DATABASE RECORD
+    // =========================================
+
     $vaccinationData = [
+
         'pet_id' => $petId,
+
+        'vaccine_id' => $vaccineId > 0 ? $vaccineId : null,
+
+        'dose_number' => $doseNumber,
+
         'vet_id' => $vetId,
+
         'vaccine_name' => $vaccineName,
+
         'manufacturer' => $manufacturer,
+
         'vaccination_type' => $vaccinationType,
+
         'administered_date' => $dateGiven,
-        'next_due_date' => $nextDueDate !== ''
-            ? $nextDueDate
-            : null,
+
+        'next_due_date' => $nextDueDate,
+
         'batch_number' => $batchNumber,
-        'status' => $status,
+
+        'status' => 'Completed',
+
         'notes' => $notes
+
     ];
 
-    // INSERT into vaccinations table
     $vaccinationId =
         $this->vaccinationModel->create($vaccinationData);
 
     if (!$vaccinationId) {
-        die('Failed to save vaccination to the database.');
+        die('Failed to save vaccination.');
     }
 
-    // Go back to this pet's medical record
+    // Return to vaccination history
     header(
-        'Location: ' .
-        URLROOT .
-        '/index.php?url=vet/healthRecordDetails/' .
-        $petId
-    );
+    'Location: ' .
+    URLROOT .
+    '/index.php?url=vet/healthRecordDetails/' .
+    $petId .
+    '&show_vaccinations=1'
+);
 
-    exit;
+exit;
 }
 
     /*
@@ -626,30 +1400,6 @@ foreach ($vaccinationsFromDatabase as $vaccination) {
     | DELETE VACCINATION
     |--------------------------------------------------------------------------
     */
-
-   public function deleteVaccination($vaccinationId)
-{
-    // Make sure the user is logged in as a veterinarian
-    if (
-        !isset($_SESSION['staff_logged_in']) ||
-        $_SESSION['staff_logged_in'] !== true ||
-        ($_SESSION['staff_role'] ?? '') !== 'veterinarian'
-    ) {
-        $this->redirect('staffauth/login');
-        return;
-    }
-
-    // Delete the vaccination from the database
-    $deleted = $this->vaccinationModel->delete($vaccinationId);
-
-    if (!$deleted) {
-        die('Failed to delete vaccination.');
-    }
-
-    // Go back to the health record
-    $this->redirect('vet/healthRecordDetails/1');
-}
-
 
     /*
     |--------------------------------------------------------------------------
@@ -1236,34 +1986,5 @@ public function updateMedicalRecord($recordId = null)
 
     die('The medical record could not be updated. Please try again.');
 }
-public function deleteMedicalRecord($recordId = null)
-{
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        die('Invalid request method.');
-    }
 
-    $recordId = (int)$recordId;
-    $postedRecordId = (int)($_POST['record_id'] ?? 0);
-    $petId = (int)($_POST['pet_id'] ?? 0);
-
-    if ($recordId <= 0 || $postedRecordId !== $recordId || $petId <= 0) {
-        die('Invalid medical record information.');
-    }
-
-    $record = $this->medicalRecordModel->getById($recordId);
-
-    if (!$record || (int)$record->pet_id !== $petId) {
-        die('Medical record not found.');
-    }
-
-    if ($this->medicalRecordModel->delete($recordId, $petId)) {
-        header(
-            'Location: ' . URLROOT .
-            '/index.php?url=vet/healthRecordDetails/' . $petId
-        );
-        exit;
-    }
-
-    die('Could not delete the medical record. Please try again.');
-}
 }

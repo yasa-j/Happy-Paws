@@ -1139,3 +1139,24 @@ body {
     background: #006f68;
     color: #ffffff;
 }
+/* Fix View button alignment and remove underline */
+
+.patient-view-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-decoration: none !important;
+
+    text-align: center;
+    line-height: 1;
+
+    padding: 0;
+}
+
+.patient-view-button:link,
+.patient-view-button:visited,
+.patient-view-button:hover,
+.patient-view-button:active {
+    text-decoration: none !important;
+}

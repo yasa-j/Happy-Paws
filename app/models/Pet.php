@@ -210,6 +210,26 @@ class Pet
 
         return $this->db->single();
     }
+    // Get all registered pets with their owners for the veterinarian
+public function getAllPetsForVet()
+{
+    $this->db->query(
+        "SELECT
+            p.pet_id,
+            p.name,
+            p.species,
+            p.breed,
+            p.gender,
+            u.first_name AS owner_first_name,
+            u.last_name AS owner_last_name
+        FROM pets p
+        INNER JOIN users u
+            ON p.user_id = u.user_id
+        ORDER BY p.name ASC"
+    );
+
+    return $this->db->resultSet();
+}
 }
 
     

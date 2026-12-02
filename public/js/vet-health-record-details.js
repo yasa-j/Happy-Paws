@@ -1,400 +1,255 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", function () {
 
-    /* TAB SWITCHING */
-
-    const tabs = [
-        ...document.querySelectorAll('.records-tab')
-    ];
-
-    const panels = [
-        ...document.querySelectorAll('.records-tab-content')
-    ];
-
-    function activateTab(name) {
-
-        tabs.forEach(tab => {
-
-            const active = tab.dataset.tab === name;
-
-            tab.classList.toggle('active', active);
-
-            tab.setAttribute(
-                'aria-selected',
-                active ? 'true' : 'false'
-            );
-
-            tab.tabIndex = active ? 0 : -1;
-
-        });
-
-        panels.forEach(panel => {
-
-            const active = panel.dataset.tabContent === name;
-
-            panel.classList.toggle('active', active);
-
-            panel.hidden = !active;
-
-        });
-
-    }
-
-    tabs.forEach((tab, index) => {
-
-        tab.addEventListener('click', () => {
-
-            activateTab(tab.dataset.tab);
-
-        });
-
-        tab.addEventListener('keydown', event => {
-
-            if (
-                !['ArrowLeft', 'ArrowRight'].includes(event.key)
-            ) {
-                return;
-            }
-
-            event.preventDefault();
-
-            const next = (
-                index +
-                (event.key === 'ArrowRight' ? 1 : tabs.length - 1)
-            ) % tabs.length;
-
-            tabs[next].focus();
-
-            activateTab(tabs[next].dataset.tab);
-
-        });
-
-    });
+    console.log("Happy Paws Medical Record Details loaded.");
 
 
-    /* VIEW TREATMENT DETAILS */
+    /* =====================================================
+       MAIN TAB SWITCHING
+       ===================================================== */
 
-    document.querySelectorAll('.treatment-view-button')
-        .forEach(button => {
+    const mainTabs = document.querySelectorAll(".records-tab");
 
-            button.addEventListener('click', () => {
+    const mainPanels = document.querySelectorAll(
+        ".records-tab-content"
+    );
 
-                const row = button.closest('.treatment-item');
+    mainTabs.forEach(function (tab) {
 
-                const details = row?.querySelector('.treatment-extra');
+        tab.addEventListener("click", function () {
 
-                if (!details) {
-                    return;
-                }
+            const selectedTab = this.dataset.tab;
 
-                const opening = details.hidden;
+            mainTabs.forEach(function (item) {
 
-                details.hidden = !opening;
+                item.classList.remove("active");
 
-                row.classList.toggle('is-expanded', opening);
-
-                button.textContent = opening ? 'Hide' : 'View';
+                item.setAttribute("aria-selected", "false");
 
             });
 
+            mainPanels.forEach(function (panel) {
+
+                panel.classList.remove("active");
+
+                panel.hidden = true;
+
+            });
+
+            this.classList.add("active");
+
+            this.setAttribute("aria-selected", "true");
+
+            const selectedPanel = document.querySelector(
+                `[data-tab-content="${selectedTab}"]`
+            );
+
+            if (selectedPanel) {
+
+                selectedPanel.hidden = false;
+
+                selectedPanel.classList.add("active");
+
+            }
+
         });
 
-
-    /* QUICK-ADD DIALOG */
-
-    const dialog = document.getElementById('quick-dialog');
-
-    const dialogTitle = document.getElementById('dialog-title');
-
-    const dialogDescription =
-        document.getElementById('dialog-description');
-
-    const dialogLabel = document.getElementById('dialog-label');
-
-    const input = document.getElementById('dialog-value');
-
-    const form = document.getElementById('quick-dialog-form');
-
-    let activeAction = '';
+    });
 
 
-    function openQuickDialog(
-        action,
-        title,
-        description,
-        label
-    ) {
+    /* =====================================================
+       VACCINATION SUB-TAB SWITCHING
+       ===================================================== */
 
-        activeAction = action;
+    const vaccineTabs = document.querySelectorAll(
+        ".vaccination-subtab"
+    );
 
-        dialogTitle.textContent = title;
+    const vaccinePanels = document.querySelectorAll(
+        ".vaccination-subtab-panel"
+    );
 
-        dialogDescription.textContent = description;
+    vaccineTabs.forEach(function (tab) {
 
-        dialogLabel.textContent = label;
+        tab.addEventListener("click", function () {
 
-        input.value = '';
+            const selectedTab = this.dataset.vaccineTab;
 
-        if (typeof dialog.showModal === 'function') {
+            vaccineTabs.forEach(function (item) {
 
-            dialog.showModal();
+                item.classList.remove("active");
 
-        } else {
+                item.setAttribute("aria-selected", "false");
 
-            window.alert(description);
+            });
 
-        }
+            vaccinePanels.forEach(function (panel) {
 
-        setTimeout(() => input.focus(), 0);
+                panel.classList.remove("active");
+
+                panel.hidden = true;
+
+            });
+
+            this.classList.add("active");
+
+            this.setAttribute("aria-selected", "true");
+
+            const selectedPanel = document.querySelector(
+                `[data-vaccine-panel="${selectedTab}"]`
+            );
+
+            if (selectedPanel) {
+
+                selectedPanel.hidden = false;
+
+                selectedPanel.classList.add("active");
+
+            }
+
+        });
+
+    });
+
+
+    /* =====================================================
+       EDIT PET
+       ===================================================== */
+
+    const editButton = document.getElementById(
+        "edit-pet-button"
+    );
+
+    if (editButton) {
+
+        editButton.addEventListener("click", function () {
+
+            alert(
+                "Pet information editing will be available here."
+            );
+
+        });
 
     }
 
 
-    /* PET INFORMATION BUTTON */
-
-    document.getElementById('edit-pet-button')
-        ?.addEventListener('click', () => {
-
-            openQuickDialog(
-                'pet',
-                'Pet information',
-                'Pet details are managed by the pet record in the system.',
-                'Pet name (view only)'
-            );
-
-            input.value =
-                document.querySelector('.pet-name-line h1')
-                    ?.textContent.trim() || '';
-
-        });
-
-
-    /* ADD TREATMENT */
-
-    document.getElementById('add-treatment-button')
-        ?.addEventListener('click', () => {
-
-            openQuickDialog(
-                'treatment',
-                'Add treatment note',
-                'Enter a short treatment note. This preview is added to the page only.',
-                'Treatment / clinical note'
-            );
-
-        });
-
-
-    /* ADD ALLERGY */
-
-    document.getElementById('add-allergy-button')
-        ?.addEventListener('click', () => {
-
-            openQuickDialog(
-                'allergy',
-                'Add allergy',
-                'Enter the allergy name. This preview is added to the page only.',
-                'Allergy'
-            );
-
-        });
-
-
-    /* ADD MEDICATION */
-
-    document.getElementById('add-medication-button')
-        ?.addEventListener('click', () => {
-
-            openQuickDialog(
-                'medication',
-                'Add medication',
-                'Enter the medication name. This preview is added to the page only.',
-                'Medication name'
-            );
-
-        });
-
-
-    /* CANCEL DIALOG */
-
-    document.getElementById('dialog-cancel')
-        ?.addEventListener('click', () => {
-
-            dialog.close('cancel');
-
-        });
-
-
-    /* HANDLE QUICK-ADD SUBMISSION */
-
-    form?.addEventListener('submit', event => {
-
-        event.preventDefault();
-
-        const value = input.value.trim();
-
-        if (!value) {
-
-            input.focus();
-
-            return;
-
-        }
-
-
-        /* ADD ALLERGY PREVIEW */
-
-        if (activeAction === 'allergy') {
-
-            const list = document.getElementById('allergy-list');
-
-            list.querySelector('.muted-note')?.remove();
-
-            const tag = document.createElement('span');
-
-            tag.className = 'allergy-tag';
-
-            tag.textContent = value;
-
-            list.appendChild(tag);
-
-        }
-
-
-        /* ADD MEDICATION PREVIEW */
-
-        else if (activeAction === 'medication') {
-
-            const list = document.getElementById('medication-list');
-
-            list.querySelector('.muted-note')?.remove();
-
-            const card = document.createElement('article');
-
-            card.className = 'medication-item';
-
-            const title = document.createElement('div');
-
-            title.className = 'medication-item-title';
-
-            const name = document.createElement('strong');
-
-            name.textContent = value;
-
-            const status = document.createElement('span');
-
-            status.className = 'medication-status';
-
-            status.textContent = 'ONGOING';
-
-            title.append(name, status);
-
-            card.appendChild(title);
-
-            list.prepend(card);
-
-        }
-
-
-        /* ADD TREATMENT PREVIEW */
-
-        else if (activeAction === 'treatment') {
-
-            const tbody =
-                document.querySelector('#panel-treatments tbody');
-
-            tbody.querySelector('.empty-state')
-                ?.closest('tr')
-                ?.remove();
-
-            const row = document.createElement('tr');
-
-            row.className = 'treatment-item';
-
-            const date = document.createElement('td');
-
-            date.textContent = new Date().toLocaleDateString(
-                undefined,
-                {
-                    month: 'short',
-                    day: '2-digit',
-                    year: 'numeric'
-                }
-            );
-
-            const details = document.createElement('td');
-
-            const strong = document.createElement('strong');
-
-            strong.textContent = value;
-
-            details.appendChild(strong);
-
-            const vet = document.createElement('td');
-
-            vet.textContent = 'Current veterinarian';
-
-            const statusCell = document.createElement('td');
-
-            const status = document.createElement('span');
-
-            status.className = 'status-pill';
-
-            status.textContent = '✓ Added (preview)';
-
-            statusCell.appendChild(status);
-
-            const actions = document.createElement('td');
-
-            actions.textContent = '—';
-
-            row.append(
-                date,
-                details,
-                vet,
-                statusCell,
-                actions
-            );
-
-            tbody.prepend(row);
-
-        }
-
-
-        /* PET INFORMATION IS VIEW-ONLY HERE */
-
-        else if (activeAction === 'pet') {
-
-            dialog.close('ok');
-
-            return;
-
-        }
-
-
-        dialog.close('ok');
-
-    });
-
-
-    /* SEARCH */
-
-    const search = document.querySelector(
-        '.vet-search input, .staff-search input, .header-search input'
+    /* =====================================================
+       ADD VACCINATION RECORD
+       ===================================================== */
+
+    const addVaccineButton = document.getElementById(
+        "add-vaccine-button"
     );
 
-    search?.addEventListener('input', () => {
+    if (addVaccineButton) {
 
-        const query = search.value.trim().toLowerCase();
+        addVaccineButton.addEventListener("click", function () {
 
-        document.querySelectorAll(
-            '.treatment-item, #panel-vaccinations tbody tr, .allergy-tag, .medication-item'
-        ).forEach(item => {
-
-            item.hidden =
-                query !== '' &&
-                !item.textContent.toLowerCase().includes(query);
+            alert(
+                "Add vaccination record form will open here."
+            );
 
         });
 
-    });
+    }
+
+
+    /* =====================================================
+       ADD MEDICATION
+       ===================================================== */
+
+    const addMedicationButton = document.getElementById(
+        "add-medication-button"
+    );
+
+    if (addMedicationButton) {
+
+        addMedicationButton.addEventListener("click", function () {
+
+            alert(
+                "Add medication form will open here."
+            );
+
+        });
+
+    }
+
+
+    /* =====================================================
+       VIEW ALL TREATMENTS
+       ===================================================== */
+
+    const viewAllTreatments = document.getElementById(
+        "view-all-treatments"
+    );
+
+    if (viewAllTreatments) {
+
+        viewAllTreatments.addEventListener("click", function () {
+
+            const treatmentItems = document.querySelectorAll(
+                ".treatment-item"
+            );
+
+            treatmentItems.forEach(function (item) {
+
+                item.classList.add("treatment-highlight");
+
+            });
+
+            setTimeout(function () {
+
+                treatmentItems.forEach(function (item) {
+
+                    item.classList.remove("treatment-highlight");
+
+                });
+
+            }, 1200);
+
+        });
+
+    }
+
+
+    /* =====================================================
+       SEARCH
+       ===================================================== */
+
+    const searchInput = document.querySelector(
+        ".vet-search input"
+    );
+
+    if (searchInput) {
+
+        searchInput.addEventListener("input", function () {
+
+            const searchText = this.value
+                .toLowerCase()
+                .trim();
+
+            const medicalContent = document.querySelector(
+                ".medical-detail-content"
+            );
+
+            if (!medicalContent) {
+                return;
+            }
+
+            const pageText = medicalContent.textContent.toLowerCase();
+
+            if (
+                searchText !== "" &&
+                !pageText.includes(searchText)
+            ) {
+
+                console.log(
+                    "No matching information found."
+                );
+
+            }
+
+        });
+
+    }
 
 });

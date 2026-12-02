@@ -476,4 +476,404 @@ class Appointment
         return $this->db->resultSet();
     }
 
+    /*
+|--------------------------------------------------------------------------
+| RECEPTIONIST DASHBOARD - TODAY'S APPOINTMENTS COUNT
+|--------------------------------------------------------------------------
+*/
+
+public function getTodayAppointmentCount()
+{
+    $this->db->query(
+        "SELECT COUNT(*) AS total
+         FROM appointments
+         WHERE appointment_date = CURDATE()
+         AND status != 'Cancelled'"
+    );
+
+    $result = $this->db->single();
+
+    return (int) $result->total;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| RECEPTIONIST DASHBOARD - WEEKLY APPOINTMENTS
+|--------------------------------------------------------------------------
+*/
+
+public function getWeeklyAppointmentCounts()
+{
+    $this->db->query(
+        "SELECT
+            DAYOFWEEK(appointment_date) AS day_number,
+            COUNT(*) AS total
+         FROM appointments
+         WHERE YEARWEEK(appointment_date, 1) = YEARWEEK(CURDATE(), 1)
+         AND status != 'Cancelled'
+         GROUP BY DAYOFWEEK(appointment_date)"
+    );
+
+    $results = $this->db->resultSet();
+
+    $weeklyCounts = [
+        2 => 0, // Monday
+        3 => 0, // Tuesday
+        4 => 0, // Wednesday
+        5 => 0, // Thursday
+        6 => 0, // Friday
+        7 => 0, // Saturday
+        1 => 0  // Sunday
+    ];
+
+    foreach ($results as $row) {
+        $weeklyCounts[$row->day_number] = (int) $row->total;
+    }
+
+    return array_values($weeklyCounts);
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| RECEPTIONIST DASHBOARD - APPOINTMENT STATUS
+|--------------------------------------------------------------------------
+*/
+
+public function getAppointmentStatusCounts()
+{
+    $this->db->query(
+        "SELECT status, COUNT(*) AS total
+         FROM appointments
+         WHERE status != 'Cancelled'
+         GROUP BY status"
+    );
+
+    $results = $this->db->resultSet();
+
+    $counts = [
+        'Confirmed' => 0,
+        'Pending' => 0,
+        'Completed' => 0
+    ];
+
+    foreach ($results as $row) {
+        $counts[$row->status] = (int) $row->total;
+    }
+
+    return $counts;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| RECEPTIONIST DASHBOARD - RECENT APPOINTMENTS
+|--------------------------------------------------------------------------
+*/
+
+public function getRecentAppointments()
+{
+    $this->db->query(
+        "SELECT
+            a.appointment_id,
+            a.appointment_time,
+            a.appointment_date,
+            a.status,
+            p.name AS pet_name,
+            p.species,
+            CONCAT(u.first_name, ' ', u.last_name) AS owner_name,
+            s.name AS service_name
+
+         FROM appointments a
+
+         INNER JOIN pets p
+            ON a.pet_id = p.pet_id
+
+         INNER JOIN users u
+            ON a.user_id = u.user_id
+
+         LEFT JOIN services s
+            ON a.service_id = s.service_id
+
+         ORDER BY a.appointment_date DESC,
+                  a.appointment_time DESC
+
+         LIMIT 5"
+    );
+
+    return $this->db->resultSet();
+}
+
+    // =========================================
+    // VETERINARIAN DASHBOARD
+    // =========================================
+
+    public function getDashboardStats($vetId)
+    {
+        $this->db->query("
+            SELECT
+                COUNT(*) AS total_today,
+
+                SUM(
+                    CASE
+                        WHEN status = 'Completed' THEN 1
+                        ELSE 0
+                    END
+                ) AS completed_today,
+
+                SUM(
+                    CASE
+                        WHEN status = 'Pending' THEN 1
+                        ELSE 0
+                    END
+                ) AS pending_today
+
+            FROM appointments
+
+            WHERE vet_id = :vet_id
+              AND appointment_date = CURDATE()
+              AND status != 'Cancelled'
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
+
+        return $this->db->single();
+    }
+
+
+    // Get today's appointments for dashboard
+
+    public function getDashboardTodayAppointments($vetId)
+    {
+        $this->db->query("
+            SELECT
+                a.appointment_id,
+                a.appointment_date,
+                a.appointment_time,
+                a.status,
+                a.reason,
+
+                p.name AS pet_name,
+                p.species,
+                p.breed,
+
+                u.first_name AS owner_first_name,
+                u.last_name AS owner_last_name,
+
+                s.name AS service_name
+
+            FROM appointments a
+
+            INNER JOIN pets p
+                ON a.pet_id = p.pet_id
+
+            INNER JOIN users u
+                ON a.user_id = u.user_id
+
+            LEFT JOIN services s
+                ON a.service_id = s.service_id
+
+            WHERE a.vet_id = :vet_id
+              AND a.appointment_date = CURDATE()
+              AND a.status != 'Cancelled'
+
+            ORDER BY a.appointment_time ASC
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
+
+        return $this->db->resultSet();
+    }
+
+
+    // Get next two upcoming appointments
+
+    public function getDashboardUpNext($vetId)
+    {
+        $this->db->query("
+            SELECT
+                a.appointment_id,
+                a.appointment_date,
+                a.appointment_time,
+                a.status,
+                a.reason,
+
+                p.name AS pet_name,
+                p.species,
+                p.breed,
+
+                s.name AS service_name
+
+            FROM appointments a
+
+            INNER JOIN pets p
+                ON a.pet_id = p.pet_id
+
+            LEFT JOIN services s
+                ON a.service_id = s.service_id
+
+            WHERE a.vet_id = :vet_id
+              AND a.status != 'Cancelled'
+
+              AND (
+                    a.appointment_date > CURDATE()
+
+                    OR (
+                        a.appointment_date = CURDATE()
+                        AND a.appointment_time > CURTIME()
+                    )
+              )
+
+            ORDER BY
+                a.appointment_date ASC,
+                a.appointment_time ASC
+
+            LIMIT 2
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
+
+        return $this->db->resultSet();
+    }
+
+
+    // Get logged-in veterinarian's name
+
+    public function getDashboardVetName($vetId)
+    {
+        $this->db->query("
+            SELECT
+                first_name,
+                last_name
+
+            FROM users
+
+            WHERE user_id = :vet_id
+            LIMIT 1
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
+
+        return $this->db->single();
+    }
+
+
+    // Get average rating for the veterinarian
+
+    public function getDashboardAverageRating($vetId)
+    {
+        $this->db->query("
+            SELECT
+                AVG(vr.rating) AS average_rating,
+                COUNT(vr.review_id) AS total_reviews
+
+            FROM vet_reviews vr
+
+            INNER JOIN appointments a
+                ON vr.appointment_id = a.appointment_id
+
+            WHERE a.vet_id = :vet_id
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
+
+        return $this->db->single();
+    }
+    // Get the number of reviews for each star rating
+
+public function getDashboardRatingCounts($vetId)
+{
+    $this->db->query("
+        SELECT
+
+            SUM(
+                CASE
+                    WHEN vr.rating = 5 THEN 1
+                    ELSE 0
+                END
+            ) AS five_stars,
+
+            SUM(
+                CASE
+                    WHEN vr.rating = 4 THEN 1
+                    ELSE 0
+                END
+            ) AS four_stars,
+
+            SUM(
+                CASE
+                    WHEN vr.rating = 3 THEN 1
+                    ELSE 0
+                END
+            ) AS three_stars,
+
+            SUM(
+                CASE
+                    WHEN vr.rating = 2 THEN 1
+                    ELSE 0
+                END
+            ) AS two_stars,
+
+            SUM(
+                CASE
+                    WHEN vr.rating = 1 THEN 1
+                    ELSE 0
+                END
+            ) AS one_star
+
+        FROM vet_reviews vr
+
+        INNER JOIN appointments a
+            ON vr.appointment_id = a.appointment_id
+
+        WHERE a.vet_id = :vet_id
+    ");
+
+    $this->db->bind(':vet_id', $vetId);
+
+    $result = $this->db->single();
+
+    return [
+
+        5 => (int)($result->five_stars ?? 0),
+
+        4 => (int)($result->four_stars ?? 0),
+
+        3 => (int)($result->three_stars ?? 0),
+
+        2 => (int)($result->two_stars ?? 0),
+
+        1 => (int)($result->one_star ?? 0)
+
+    ];
+}
+// Get weekly appointment counts for the logged-in veterinarian
+
+public function getDashboardWeeklyCounts($vetId)
+{
+    $this->db->query("
+        SELECT
+            WEEKDAY(appointment_date) AS day_number,
+            COUNT(*) AS total
+
+        FROM appointments
+
+        WHERE vet_id = :vet_id
+
+        AND YEARWEEK(appointment_date, 1) =
+            YEARWEEK(CURDATE(), 1)
+
+        AND status != 'Cancelled'
+
+        GROUP BY WEEKDAY(appointment_date)
+
+        ORDER BY day_number
+    ");
+
+    $this->db->bind(':vet_id', $vetId);
+
+    return $this->db->resultSet();
+}
+
 }

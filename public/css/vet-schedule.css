@@ -1014,3 +1014,361 @@ body {
     }
 
 }
+/* =========================================================
+   SCHEDULE TABS
+   ========================================================= */
+
+.schedule-tabs {
+    display: flex;
+    gap: 10px;
+    border-bottom: 1px solid #dce4e5;
+    margin: -12px 0 26px;
+}
+
+.schedule-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 22px;
+
+    color: #647174;
+
+    text-decoration: none;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    border-bottom: 3px solid transparent;
+
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.schedule-tab:hover,
+.schedule-tab.active {
+    color: #006f68;
+}
+
+.schedule-tab.active {
+    border-bottom-color: #006f68;
+}
+
+
+/* =========================================================
+   SUCCESS AND ERROR MESSAGES
+   ========================================================= */
+
+.schedule-alert {
+    padding: 13px 16px;
+    border-radius: 9px;
+    margin: 0 0 20px;
+    font-size: 13px;
+}
+
+.schedule-alert.success {
+    color: #17613b;
+    background: #e8f6ed;
+    border: 1px solid #c8e8d3;
+}
+
+.schedule-alert.error {
+    color: #9b2929;
+    background: #fff0f0;
+    border: 1px solid #f0cccc;
+}
+
+
+/* =========================================================
+   UPDATE SCHEDULE PANEL
+   ========================================================= */
+
+.update-schedule-panel {
+    background: #ffffff;
+
+    border: 1px solid #dce4e5;
+
+    border-radius: 18px;
+
+    padding: 28px;
+
+    box-shadow: 0 2px 5px rgba(30, 50, 55, .03);
+}
+
+.update-panel-heading h2,
+.existing-unavailability h2 {
+    color: #273642;
+
+    font-size: 18px;
+
+    font-weight: 700;
+}
+
+.update-panel-heading p {
+    margin-top: 7px;
+
+    color: #72808a;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   UNAVAILABILITY FORM
+   ========================================================= */
+
+.unavailability-fields {
+    display: grid;
+
+    grid-template-columns: repeat(3, minmax(160px, 1fr));
+
+    gap: 18px;
+
+    margin-top: 25px;
+}
+
+.unavailability-fields label {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+}
+
+.unavailability-fields label span {
+    color: #445258;
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+.unavailability-fields input {
+    width: 100%;
+
+    height: 44px;
+
+    border: 1px solid #d5dfdf;
+
+    border-radius: 8px;
+
+    padding: 0 12px;
+
+    color: #263238;
+
+    background: #ffffff;
+
+    font: 13px 'Inter', sans-serif;
+
+    outline: none;
+}
+
+.unavailability-fields input:focus {
+    border-color: #00756e;
+
+    box-shadow: 0 0 0 3px rgba(0, 117, 110, .10);
+}
+
+.reason-field {
+    grid-column: 1 / -1;
+}
+
+
+/* =========================================================
+   FORM BUTTONS
+   ========================================================= */
+
+.unavailability-actions {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin-top: 22px;
+}
+
+.save-unavailability-btn {
+    min-height: 43px;
+
+    border: 0;
+
+    border-radius: 8px;
+
+    padding: 0 20px;
+
+    background: #00756e;
+
+    color: #ffffff;
+
+    font: 600 13px 'Inter', sans-serif;
+
+    cursor: pointer;
+}
+
+.save-unavailability-btn:hover {
+    background: #005f59;
+}
+
+.cancel-edit-btn {
+    color: #647174;
+
+    text-decoration: none;
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   EXISTING UNAVAILABLE DATES
+   ========================================================= */
+
+.existing-unavailability {
+    margin-top: 36px;
+}
+
+.unavailability-table-wrap {
+    width: 100%;
+
+    overflow-x: auto;
+
+    margin-top: 17px;
+}
+
+.unavailability-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    min-width: 650px;
+}
+
+.unavailability-table th,
+.unavailability-table td {
+    padding: 14px 12px;
+
+    text-align: left;
+
+    border-bottom: 1px solid #edf1f1;
+
+    font-size: 13px;
+}
+
+.unavailability-table th {
+    color: #647174;
+
+    background: #f7f9f8;
+
+    font-size: 11px;
+
+    text-transform: uppercase;
+
+    letter-spacing: .35px;
+}
+
+.unavailability-table td {
+    color: #344247;
+}
+
+
+/* =========================================================
+   EDIT BUTTON
+   ========================================================= */
+
+.edit-unavailability-link {
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-width: 64px;
+
+    min-height: 32px;
+
+    padding: 0 12px;
+
+    border: 1px solid #00756e;
+
+    border-radius: 7px;
+
+    color: #00756e;
+
+    text-decoration: none;
+
+    font-size: 12px;
+
+    font-weight: 600;
+}
+
+.edit-unavailability-link:hover {
+    background: #eaf5f4;
+}
+
+
+/* =========================================================
+   EMPTY MESSAGE
+   ========================================================= */
+
+.empty-unavailability {
+    margin-top: 16px;
+
+    padding: 20px;
+
+    color: #78858a;
+
+    background: #f7f9f8;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   RESPONSIVE DESIGN
+   ========================================================= */
+
+@media (max-width: 800px) {
+
+    .unavailability-fields {
+        grid-template-columns: 1fr 1fr;
+    }
+
+}
+
+
+@media (max-width: 600px) {
+
+    .schedule-tabs {
+        gap: 0;
+    }
+
+    .schedule-tab {
+        flex: 1;
+
+        padding: 0 10px;
+
+        font-size: 12px;
+    }
+
+    .update-schedule-panel {
+        padding: 20px 15px;
+    }
+
+    .unavailability-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .reason-field {
+        grid-column: auto;
+    }
+
+    .unavailability-actions {
+        align-items: stretch;
+
+        flex-direction: column;
+    }
+
+}

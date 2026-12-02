@@ -32,13 +32,21 @@ class StaffController extends Controller
     }
 }
     public function index()
-    {
-        $data = [
-            'title' => 'Staff Dashboard'
-        ];
+{
+    $appointmentModel = $this->model('Appointment');
 
-        $this->view('staff/dashboard', $data);
-    }
+    $data = [
+        'title' => 'Staff Dashboard',
+        'todayAppointments' => $appointmentModel->getTodayAppointmentCount(),
+        'weeklyAppointments' => $appointmentModel->getWeeklyAppointmentCounts(),
+        'appointmentStatuses' => $appointmentModel->getAppointmentStatusCounts(),
+        'recentAppointments' => $appointmentModel->getRecentAppointments(),
+        'todayWalkIns' => 0
+    ];
+
+
+    $this->view('staff/dashboard', $data);
+}
 
 
     public function clients()

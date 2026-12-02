@@ -7,7 +7,7 @@
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/staff-common.css">
-    <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/staff-dashboard.css?v=3">
+    <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/staff-dashboard.css?v=5">
     <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/shared-staff-header.css">
     <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/vet-sidebar.css">
 </head>
@@ -49,7 +49,7 @@
                     <div class="summary-card-top">
                         <div>
                             <p class="summary-label">TODAY'S APPOINTMENTS</p>
-                            <h2>12</h2>
+                            <h2><?php echo (int)($data['todayAppointments'] ?? 0); ?></h2>
                             <p class="summary-note">Scheduled for today</p>
                         </div>
                         <div class="summary-icon icon-teal">▦</div>
@@ -61,7 +61,7 @@
                     <div class="summary-card-top">
                         <div>
                             <p class="summary-label">WALK-INS</p>
-                            <h2 class="green-number">4</h2>
+                            <h2 class="green-number"><?php echo (int)($data['todayWalkIns'] ?? 0); ?></h2>
                             <p class="summary-note">Walk-in registrations today</p>
                         </div>
                         <div class="summary-icon icon-green">♙+</div>
@@ -103,25 +103,73 @@
                         </div>
                         <span class="period-pill">This Week</span>
                     </div>
+<?php
+$weekly = $data['weeklyAppointments'] ?? [0, 0, 0, 0, 0, 0, 0];
 
-                    <div class="bar-chart" role="img" aria-label="Weekly appointments: Monday 8, Tuesday 12, Wednesday 9, Thursday 15, Friday 11, Saturday 7, Sunday 4">
-                        <div class="chart-y-labels"><span>20</span><span>15</span><span>10</span><span>5</span><span>0</span></div>
-                        <div class="chart-plot">
-                            <div class="chart-gridline grid-20"></div>
-                            <div class="chart-gridline grid-15"></div>
-                            <div class="chart-gridline grid-10"></div>
-                            <div class="chart-gridline grid-5"></div>
-                            <div class="chart-gridline grid-0"></div>
-                            <div class="bar-column"><span class="bar-value">8</span><div class="bar bar-light" style="--bar-height:40%"></div><span class="bar-day">Mon</span></div>
-                            <div class="bar-column"><span class="bar-value">12</span><div class="bar bar-dark" style="--bar-height:60%"></div><span class="bar-day">Tue</span></div>
-                            <div class="bar-column"><span class="bar-value">9</span><div class="bar bar-light" style="--bar-height:45%"></div><span class="bar-day">Wed</span></div>
-                            <div class="bar-column"><span class="bar-value">15</span><div class="bar bar-dark" style="--bar-height:75%"></div><span class="bar-day">Thu</span></div>
-                            <div class="bar-column"><span class="bar-value">11</span><div class="bar bar-light" style="--bar-height:55%"></div><span class="bar-day">Fri</span></div>
-                            <div class="bar-column"><span class="bar-value">7</span><div class="bar bar-pale" style="--bar-height:35%"></div><span class="bar-day">Sat</span></div>
-                            <div class="bar-column"><span class="bar-value">4</span><div class="bar bar-paler" style="--bar-height:20%"></div><span class="bar-day">Sun</span></div>
-                        </div>
-                    </div>
-                </article>
+$days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+?>
+
+<div class="bar-chart">
+
+    <div class="chart-y-labels">
+        <span>20</span>
+        <span>15</span>
+        <span>10</span>
+        <span>5</span>
+        <span>0</span>
+    </div>
+
+    <div class="chart-plot">
+
+        <div class="chart-gridline grid-20"></div>
+        <div class="chart-gridline grid-15"></div>
+        <div class="chart-gridline grid-10"></div>
+        <div class="chart-gridline grid-5"></div>
+        <div class="chart-gridline grid-0"></div>
+
+        <?php foreach ($weekly as $index => $count): ?>
+
+            <?php
+            $count = (int)$count;
+            $height = min(100, ($count / 20) * 100);
+
+            $barClass = ($index % 2 === 1) ? 'bar-dark' : 'bar-light';
+
+            if ($index === 5) {
+                $barClass = 'bar-pale';
+            }
+
+            if ($index === 6) {
+                $barClass = 'bar-paler';
+            }
+            ?>
+
+            <div class="bar-column">
+
+                <span class="bar-value">
+                    <?php echo $count; ?>
+                </span>
+
+                <?php if ($count > 0): ?>
+
+    <div class="bar <?php echo $barClass; ?>"
+         style="--bar-height: <?php echo $height; ?>%">
+    </div>
+
+<?php endif; ?>
+
+                <span class="bar-day">
+                    <?php echo $days[$index]; ?>
+                </span>
+
+            </div>
+
+        <?php endforeach; ?>
+
+    </div>
+</div>
+                    
+</article>
 
                 <article class="dashboard-panel status-panel">
                     <div class="panel-heading">
@@ -130,16 +178,64 @@
                             <p>Overview of appointment progress</p>
                         </div>
                     </div>
-                    <div class="status-chart-content">
-                        <div class="donut-chart" role="img" aria-label="16 appointments: 8 confirmed, 3 pending, 5 completed">
-                            <div class="donut-hole"><strong>16</strong><span>Appointments</span></div>
-                        </div>
-                        <div class="status-legend">
-                            <div><span class="legend-dot confirmed-dot"></span><span>Confirmed</span><strong>8</strong><small>50%</small></div>
-                            <div><span class="legend-dot pending-dot"></span><span>Pending</span><strong>3</strong><small>19%</small></div>
-                            <div><span class="legend-dot completed-dot"></span><span>Completed</span><strong>5</strong><small>31%</small></div>
-                        </div>
-                    </div>
+                    <?php
+$statuses = $data['appointmentStatuses'] ?? [];
+
+$confirmed = (int)($statuses['Confirmed'] ?? 0);
+$pending = (int)($statuses['Pending'] ?? 0);
+$completed = (int)($statuses['Completed'] ?? 0);
+
+$total = $confirmed + $pending + $completed;
+
+$confirmedPercent = $total > 0 ? ($confirmed / $total) * 100 : 0;
+$pendingPercent = $total > 0 ? ($pending / $total) * 100 : 0;
+$completedPercent = $total > 0 ? ($completed / $total) * 100 : 0;
+?>
+
+<div class="status-chart-content">
+
+    <div class="donut-chart"
+     style="background: conic-gradient(
+        #00766f 0% <?php echo $confirmedPercent; ?>%,
+        #e99127 <?php echo $confirmedPercent; ?>% <?php echo $confirmedPercent + $pendingPercent; ?>%,
+        #69b9ad <?php echo $confirmedPercent + $pendingPercent; ?>% 100%
+     );"
+     role="img"
+     aria-label="<?php echo $total; ?> appointments">
+
+        <div class="donut-hole">
+            <strong><?php echo $total; ?></strong>
+            <span>Appointments</span>
+        </div>
+
+    </div>
+
+    <div class="status-legend">
+
+        <div>
+            <span class="legend-dot confirmed-dot"></span>
+            <span>Confirmed</span>
+            <strong><?php echo $confirmed; ?></strong>
+            <small><?php echo round($confirmedPercent); ?>%</small>
+        </div>
+
+        <div>
+            <span class="legend-dot pending-dot"></span>
+            <span>Pending</span>
+            <strong><?php echo $pending; ?></strong>
+            <small><?php echo round($pendingPercent); ?>%</small>
+        </div>
+
+        <div>
+            <span class="legend-dot completed-dot"></span>
+            <span>Completed</span>
+            <strong><?php echo $completed; ?></strong>
+            <small><?php echo round($completedPercent); ?>%</small>
+        </div>
+
+    </div>
+
+</div>
                 </article>
             </section>
 
@@ -164,30 +260,91 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>09:00 AM</td>
-                                <td><span class="pet-avatar dog-avatar">🐶</span><strong>Cooper</strong></td>
-                                <td>Sarah Jenkins</td>
-                                <td><span class="visit-tag checkup-tag">Check-up</span></td>
-                                <td><span class="status-tag confirmed-tag"><i></i>Confirmed</span></td>
-                                
-                            </tr>
-                            <tr>
-                                <td>10:30 AM</td>
-                                <td><span class="pet-avatar cat-avatar">🐱</span><strong>Luna</strong></td>
-                                <td>Mark Robinson</td>
-                                <td><span class="visit-tag vaccination-tag">Vaccination</span></td>
-                                <td><span class="status-tag pending-tag"><i></i>Pending</span></td>
-                                
-                            </tr>
-                            <tr>
-                                <td>11:30 AM</td>
-                                <td><span class="pet-avatar dog-avatar">🐶</span><strong>Milo</strong></td>
-                                <td>Sarah Miller</td>
-                                <td><span class="visit-tag consultation-tag">Consultation</span></td>
-                                <td><span class="status-tag completed-tag"><i></i>Completed</span></td>
-                               
-                        </tbody>
+
+<?php if (!empty($data['recentAppointments'])): ?>
+
+    <?php foreach ($data['recentAppointments'] as $appointment): ?>
+
+        <?php
+        $time = date('h:i A', strtotime($appointment->appointment_time));
+
+        $status = strtolower($appointment->status);
+
+        $statusClass = '';
+
+        if ($status === 'confirmed') {
+            $statusClass = 'confirmed-tag';
+        } elseif ($status === 'pending') {
+            $statusClass = 'pending-tag';
+        } elseif ($status === 'completed') {
+            $statusClass = 'completed-tag';
+        }
+
+        $service = strtolower($appointment->service_name ?? '');
+
+        $visitClass = 'checkup-tag';
+
+        if (strpos($service, 'vaccin') !== false) {
+            $visitClass = 'vaccination-tag';
+        } elseif (strpos($service, 'consult') !== false) {
+            $visitClass = 'consultation-tag';
+        }
+
+        $petIcon = strtolower($appointment->species ?? '') === 'cat'
+            ? '🐱'
+            : '🐶';
+
+        $avatarClass = strtolower($appointment->species ?? '') === 'cat'
+            ? 'cat-avatar'
+            : 'dog-avatar';
+        ?>
+
+        <tr>
+
+            <td>
+                <?php echo htmlspecialchars($time); ?>
+            </td>
+
+            <td>
+                <span class="pet-avatar <?php echo $avatarClass; ?>">
+                    <?php echo $petIcon; ?>
+                </span>
+
+                <strong>
+                    <?php echo htmlspecialchars($appointment->pet_name); ?>
+                </strong>
+            </td>
+
+            <td>
+                <?php echo htmlspecialchars($appointment->owner_name); ?>
+            </td>
+
+            <td>
+                <span class="visit-tag <?php echo $visitClass; ?>">
+                    <?php echo htmlspecialchars($appointment->service_name ?? 'General Visit'); ?>
+                </span>
+            </td>
+
+            <td>
+                <span class="status-tag <?php echo $statusClass; ?>">
+                    <i></i>
+                    <?php echo htmlspecialchars($appointment->status); ?>
+                </span>
+            </td>
+
+        </tr>
+
+    <?php endforeach; ?>
+
+<?php else: ?>
+
+    <tr>
+        <td colspan="5">No recent appointments found.</td>
+    </tr>
+
+<?php endif; ?>
+
+</tbody>
                     </table>
                 </div>
             </section>

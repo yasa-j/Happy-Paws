@@ -98,15 +98,6 @@ $pet = $data['pet'];
                 <div class="page-actions">
 
 
-                    <button
-                        type="button"
-                        class="delete-button"
-                        id="delete-vaccination-button"
-                    >
-                        🗑 Delete Vaccination
-                    </button>
-
-
                     <a
                         href="<?php echo URLROOT; ?>/index.php?url=vet/editVaccination/<?php echo $vaccination['id']; ?>"
                         class="edit-button"
@@ -396,62 +387,6 @@ $pet = $data['pet'];
     </main>
 
 </div>
-
-
-
-<!-- DELETE CONFIRMATION -->
-
-<div
-    class="delete-confirmation"
-    id="delete-confirmation"
->
-
-
-    <div class="confirmation-box">
-
-
-        <div class="confirmation-icon">
-            🗑
-        </div>
-
-
-        <h2>
-            Delete Vaccination?
-        </h2>
-
-
-        <p>
-            Are you sure you want to delete
-            <?php echo $vaccination['vaccine']; ?>?
-            This action cannot be undone.
-        </p>
-
-
-        <div class="confirmation-actions">
-
-
-            <button
-                type="button"
-                id="cancel-delete"
-                class="cancel-delete"
-            >
-                Cancel
-            </button>
-
-
-            <a
-                href="<?php echo URLROOT; ?>/index.php?url=vet/deleteVaccination/<?php echo $vaccination['id']; ?>"
-                class="confirm-delete"
-            >
-                Delete Vaccination
-            </a>
-
-        </div>
-
-    </div>
-
-</div>
-
 
 
 <script>

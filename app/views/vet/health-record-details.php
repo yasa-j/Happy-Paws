@@ -2,9 +2,7 @@
 $pet = $data['pet'] ?? [];
 $petId = (int)($pet['id'] ?? 0);
 $vaccinations = $data['vaccinations'] ?? [];
-$treatments = $data['treatments'] ?? [];
 $allergies = $data['allergies'] ?? [];
-$medications = $data['medications'] ?? [];
 
 $e = static fn($value) =>
     htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
@@ -39,7 +37,7 @@ $petEmoji = $species === 'dog'
           href="<?= URLROOT ?>/css/shared-staff-header.css">
 
     <link rel="stylesheet"
-          href="<?= URLROOT ?>/css/vet-health-record-details.css?v=20261027">
+          href="<?= URLROOT ?>/css/vet-health-record-details.css?v=20261122">
 </head>
 
 <body>
@@ -57,7 +55,6 @@ $petEmoji = $species === 'dog'
         ?>
 
         <section class="medical-detail-content">
-
 
             <!-- PET INFORMATION CARD -->
 
@@ -77,7 +74,7 @@ $petEmoji = $species === 'dog'
                         </h1>
 
                         <span class="pet-type-badge">
-                            ♀ <?= $e($pet['type'] ?? 'Pet') ?>
+                            <?= $e($pet['type'] ?? 'Pet') ?>
                         </span>
 
                     </div>
@@ -125,7 +122,6 @@ $petEmoji = $species === 'dog'
                         id="edit-pet-button"
                         aria-label="View pet information"
                         title="Pet information">
-                    
                 </button>
 
             </section>
@@ -137,7 +133,7 @@ $petEmoji = $species === 'dog'
 
                 <div class="medical-left-column">
 
-                    <!-- TABS -->
+                    <!-- MAIN TABS -->
 
                     <div class="records-tabs"
                          role="tablist"
@@ -153,6 +149,7 @@ $petEmoji = $species === 'dog'
                             data-tab="treatments">
 
                             ⊞
+
                             <span>
                                 Treatments &amp; Clinical Notes
                             </span>
@@ -169,6 +166,7 @@ $petEmoji = $species === 'dog'
                             data-tab="vaccinations">
 
                             ♧
+
                             <span>
                                 Vaccinations
                             </span>
@@ -199,13 +197,15 @@ $petEmoji = $species === 'dog'
 
                             </div>
 
-                           
-<a href="<?= URLROOT ?>/index.php?url=vet/addMedicalRecord/<?= (int)$data['pet']['id'] ?>"
-   class="add-record-button">
-    <span class="add-icon">+</span>
-    Add Record
-</a>
+                            <a
+                                href="<?= URLROOT ?>/index.php?url=vet/addMedicalRecord/<?= $petId ?>"
+                                class="add-record-button">
 
+                                <span class="add-icon">+</span>
+
+                                Add Record
+
+                            </a>
 
                         </div>
 
@@ -228,171 +228,57 @@ $petEmoji = $species === 'dog'
 
                                 <tbody>
 
-                               <?php if (!empty($data['medicalRecords'])): ?>
+                                <?php if (!empty($data['medicalRecords'])): ?>
 
-    <?php foreach ($data['medicalRecords'] as $record): ?>
-
-        <tr>
-            <td>
-                <?= htmlspecialchars($record->visit_date ?? '') ?>
-            </td>
-
-            <td>
-                <strong>
-                    <?= htmlspecialchars($record->diagnosis ?? 'No diagnosis') ?>
-                </strong>
-
-                <br>
-
-                <small>
-                    <?= htmlspecialchars($record->treatment ?? '') ?>
-                </small>
-
-                <?php if (!empty($record->notes)): ?>
-                    <br>
-                    <small>
-                        <?= htmlspecialchars($record->notes) ?>
-                    </small>
-                <?php endif; ?>
-            </td>
-
-            <td>
-                <?= htmlspecialchars($record->vet_name ?? 'Not available') ?>
-            </td>
-
-            <td>
-                <span class="status-badge">
-    <?= $e($record->status ?? 'Completed') ?>
-</span>
-            </td>
-
-            <td>
-                <a class="view-treatment-link"
-   href="<?= URLROOT ?>/index.php?url=vet/treatmentDetails/<?= (int)$record->record_id ?>">
-    View
-</a>
-            </td>
-        </tr>
-
-    <?php endforeach; ?>
-
-<?php else: ?>
-
-    <tr>
-        <td colspan="5" style="text-align: center; padding: 35px;">
-            No treatment records available.
-        </td>
-    </tr>
-
-<?php endif; ?>
-
-                </tbody>
-            </table>
-
-        </div>
-
-    </section>
-
-
-                    <!-- VACCINATION HISTORY -->
-
-                    <section
-                        class="medical-card records-tab-content"
-                        id="panel-vaccinations"
-                        role="tabpanel"
-                        aria-labelledby="tab-vaccinations"
-                        data-tab-content="vaccinations"
-                        hidden>
-
-                        <div class="medical-card-header">
-
-                            <div class="medical-card-title">
-
-                                <span class="section-icon vaccination-icon">
-                                    ♧
-                                </span>
-
-                                <h2>Vaccination History</h2>
-
-                            </div>
-
-                            <a
-                                class="add-record-button"
-                                href="<?= URLROOT ?>/index.php?url=vet/addVaccination/<?= $petId ?>">
-
-                                ＋ Add Record
-
-                            </a>
-
-                        </div>
-
-
-                        <div class="vaccination-table-wrap">
-
-                            <table class="vaccination-table">
-
-                                <thead>
-
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Vaccine Name</th>
-                                        <th>Status</th>
-                                        <th>Next Due</th>
-                                        <th>Actions</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                <?php if (!$vaccinations): ?>
-
-                                    <tr>
-                                        <td colspan="5"
-                                            class="empty-state">
-
-                                            No vaccination records available.
-
-                                        </td>
-                                    </tr>
-
-                                <?php else: ?>
-
-                                    <?php foreach ($vaccinations as $vaccination): ?>
+                                    <?php foreach ($data['medicalRecords'] as $record): ?>
 
                                         <tr>
 
                                             <td>
-                                                <?= $e($vaccination['date'] ?? '—') ?>
+                                                <?= $e($record->visit_date ?? '') ?>
                                             </td>
 
                                             <td>
 
                                                 <strong>
-                                                    <?= $e($vaccination['vaccine'] ?? 'Vaccine') ?>
+                                                    <?= $e($record->diagnosis ?? 'No diagnosis') ?>
                                                 </strong>
+
+                                                <br>
+
+                                                <small>
+                                                    <?= $e($record->treatment ?? '') ?>
+                                                </small>
+
+                                                <?php if (!empty($record->notes)): ?>
+
+                                                    <br>
+
+                                                    <small>
+                                                        <?= $e($record->notes) ?>
+                                                    </small>
+
+                                                <?php endif; ?>
 
                                             </td>
 
                                             <td>
+                                                <?= $e($record->vet_name ?? 'Not available') ?>
+                                            </td>
 
-                                                <span class="status-pill <?= (($vaccination['status_class'] ?? '') === 'due') ? 'due' : '' ?>">
+                                            <td>
 
-                                                    <?= $e($vaccination['status'] ?? 'Unknown') ?>
-
+                                                <span class="status-badge">
+                                                    <?= $e($record->status ?? 'Completed') ?>
                                                 </span>
 
                                             </td>
 
                                             <td>
-                                                <?= $e($vaccination['next_due'] ?? '—') ?>
-                                            </td>
-
-                                            <td>
 
                                                 <a
-                                                    class="text-action"
-                                                    href="<?= URLROOT ?>/index.php?url=vet/vaccinationDetails/<?= (int)($vaccination['id'] ?? 0) ?>">
+                                                    class="view-treatment-link"
+                                                    href="<?= URLROOT ?>/index.php?url=vet/treatmentDetails/<?= (int)$record->record_id ?>">
 
                                                     View
 
@@ -404,11 +290,380 @@ $petEmoji = $species === 'dog'
 
                                     <?php endforeach; ?>
 
+                                <?php else: ?>
+
+                                    <tr>
+
+                                        <td colspan="5"
+                                            style="text-align:center; padding:35px;">
+
+                                            No treatment records available.
+
+                                        </td>
+
+                                    </tr>
+
                                 <?php endif; ?>
 
                                 </tbody>
 
                             </table>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- VACCINATION SECTION -->
+
+                    <section
+                        class="medical-card records-tab-content"
+                        id="panel-vaccinations"
+                        role="tabpanel"
+                        aria-labelledby="tab-vaccinations"
+                        data-tab-content="vaccinations"
+                        hidden>
+
+
+                        <!-- VACCINATION SUB-TABS -->
+
+                        <div class="vaccination-subtabs"
+                             role="tablist"
+                             aria-label="Vaccination categories">
+
+                            <button
+                                type="button"
+                                class="vaccination-subtab active"
+                                data-vaccine-tab="history"
+                                aria-selected="true">
+
+                                Vaccination History
+
+                            </button>
+
+                            <button
+                                type="button"
+                                class="vaccination-subtab"
+                                data-vaccine-tab="due"
+                                aria-selected="false">
+
+                                Due
+
+                            </button>
+
+                            <button
+                                type="button"
+                                class="vaccination-subtab"
+                                data-vaccine-tab="upcoming"
+                                aria-selected="false">
+
+                                Upcoming
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- VACCINATION HISTORY PANEL -->
+
+                        <div
+                            class="vaccination-subtab-panel active"
+                            data-vaccine-panel="history">
+
+                            <div class="medical-card-header">
+
+                                <div class="medical-card-title">
+
+                                    <span class="section-icon vaccination-icon">
+                                        ♧
+                                    </span>
+
+                                    <h2>Vaccination History</h2>
+
+                                </div>
+
+                                <a
+                                    class="add-record-button"
+                                    href="<?= URLROOT ?>/index.php?url=vet/addVaccination/<?= $petId ?>">
+
+                                    ＋ Add Record
+
+                                </a>
+
+                            </div>
+
+
+                            <div class="vaccination-table-wrap">
+
+                                <table class="vaccination-table">
+
+                                    <thead>
+
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Vaccine Name</th>
+                                            <th>Status</th>
+                                            <th>Next Due</th>
+                                            <th>Actions</th>
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                    <?php if (empty($vaccinations)): ?>
+
+                                        <tr>
+
+                                            <td colspan="5"
+                                                class="empty-state">
+
+                                                No vaccination records available.
+
+                                            </td>
+
+                                        </tr>
+
+                                    <?php else: ?>
+
+                                        <?php foreach ($vaccinations as $vaccination): ?>
+
+                                            <tr>
+
+                                                <td>
+                                                    <?= $e($vaccination['date'] ?? '—') ?>
+                                                </td>
+
+                                                <td>
+
+                                                    <strong>
+                                                        <?= $e($vaccination['vaccine'] ?? 'Vaccine') ?>
+                                                    </strong>
+
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="status-pill <?= (($vaccination['status_class'] ?? '') === 'due') ? 'due' : '' ?>">
+
+                                                        <?= $e($vaccination['status'] ?? 'Unknown') ?>
+
+                                                    </span>
+
+                                                </td>
+
+                                                <td>
+                                                    <?= $e($vaccination['next_due'] ?? '—') ?>
+                                                </td>
+
+                                                <td>
+
+                                                    <a
+                                                        class="text-action"
+                                                        href="<?= URLROOT ?>/index.php?url=vet/vaccinationDetails/<?= (int)($vaccination['id'] ?? 0) ?>">
+
+                                                        View
+
+                                                    </a>
+
+                                                </td>
+
+                                            </tr>
+
+                                        <?php endforeach; ?>
+
+                                    <?php endif; ?>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- DUE VACCINATIONS PANEL -->
+
+                        <div
+                            class="vaccination-subtab-panel"
+                            data-vaccine-panel="due"
+                            hidden>
+
+                            <div class="medical-card-header">
+
+                                <div class="medical-card-title">
+
+                                    <span class="section-icon vaccination-icon">
+                                        ♧
+                                    </span>
+
+                                    <h2>Due Vaccinations</h2>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="vaccination-table-wrap">
+
+                                <table class="vaccination-table">
+
+                                    <thead>
+
+                                        <tr>
+                                            <th>Vaccine Name</th>
+                                            <th>Dose</th>
+                                            <th>Due Date</th>
+                                            <th>Status</th>
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                    <?php if (empty($data['dueVaccinations'])): ?>
+
+                                        <tr>
+
+                                            <td colspan="4"
+                                                class="empty-state">
+
+                                                No vaccinations are currently due.
+
+                                            </td>
+
+                                        </tr>
+
+                                    <?php else: ?>
+
+                                       <?php foreach ($data['dueVaccinations'] as $vaccine): ?>
+
+    <tr>
+        <td>
+            <a
+    class="vaccination-link"
+    href="<?= URLROOT ?>/index.php?url=vet/addVaccination/<?= $petId ?>&vaccine_id=<?= (int)$vaccine['vaccine_id'] ?>&dose=<?= (int)$vaccine['dose'] ?>"
+>
+    <?= $e($vaccine['vaccine']) ?>
+</a>
+        </td>
+
+        <td><?= $e($vaccine['dose']) ?></td>
+
+        <td><?= $e($vaccine['due_date']) ?></td>
+
+        <td>
+            <span class="status-pill due">
+                Due
+            </span>
+        </td>
+    </tr>
+
+<?php endforeach; ?>
+
+                                    <?php endif; ?>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- UPCOMING VACCINATIONS PANEL -->
+
+                        <div
+                            class="vaccination-subtab-panel"
+                            data-vaccine-panel="upcoming"
+                            hidden>
+
+                            <div class="medical-card-header">
+
+                                <div class="medical-card-title">
+
+                                    <span class="section-icon vaccination-icon">
+                                        ♧
+                                    </span>
+
+                                    <h2>Upcoming Vaccinations</h2>
+
+                                </div>
+
+                            </div>
+
+
+                            <div class="vaccination-table-wrap">
+
+                                <table class="vaccination-table">
+
+                                    <thead>
+
+                                        <tr>
+                                            <th>Vaccine Name</th>
+                                            <th>Dose</th>
+                                            <th>Expected Due Date</th>
+                                            <th>Status</th>
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                    <?php if (empty($data['upcomingVaccinations'])): ?>
+
+                                        <tr>
+
+                                            <td colspan="4"
+                                                class="empty-state">
+
+                                                No upcoming vaccinations within the next month.
+
+                                            </td>
+
+                                        </tr>
+
+                                    <?php else: ?>
+
+                                        <?php foreach ($data['upcomingVaccinations'] as $vaccine): ?>
+
+                                            <tr>
+
+                                                <td>
+                                                    <strong>
+                                                        <?= $e($vaccine['vaccine'] ?? 'Vaccine') ?>
+                                                    </strong>
+                                                </td>
+
+                                                <td>
+                                                    <?= $e($vaccine['dose'] ?? '—') ?>
+                                                </td>
+
+                                                <td>
+                                                    <?= $e($vaccine['due_date'] ?? '—') ?>
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="status-pill">
+                                                        Upcoming
+                                                    </span>
+
+                                                </td>
+
+                                            </tr>
+
+                                        <?php endforeach; ?>
+
+                                    <?php endif; ?>
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
 
                         </div>
 
@@ -454,7 +709,7 @@ $petEmoji = $species === 'dog'
 
                         <div class="allergy-list" id="allergy-list">
 
-                            <?php if (!$allergies): ?>
+                            <?php if (empty($allergies)): ?>
 
                                 <span class="muted-note">
                                     No allergies recorded
@@ -493,89 +748,104 @@ $petEmoji = $species === 'dog'
 
                             </div>
 
-
                         </div>
 
 
-                       <div class="medication-list" id="medication-list">
+                        <div class="medication-list" id="medication-list">
 
-    <?php if (!empty($data['medicines'])): ?>
+                            <?php if (!empty($data['medicines'])): ?>
 
-        <div class="active-meds-list">
+                                <div class="active-meds-list">
 
-            <?php foreach ($data['medicines'] as $medicine): ?>
+                                    <?php foreach ($data['medicines'] as $medicine): ?>
 
-                <div class="medicine-card">
+                                        <div class="medicine-card">
 
-                    <a
-                        href="<?= URLROOT ?>/index.php?url=vet/treatmentDetails/<?= (int)$medicine->record_id ?>"
-                        class="medicine-link"
-                    >
-                        <h4>
-                            <?= $e($medicine->medicine_name ?? 'Medicine') ?>
-                        </h4>
+                                            <a
+                                                href="<?= URLROOT ?>/index.php?url=vet/treatmentDetails/<?= (int)$medicine->record_id ?>"
+                                                class="medicine-link">
 
-                        <p>
-                            ♧ <strong>Dose:</strong>
-                            <?= $e($medicine->medicine_dose ?? '--') ?>
-                        </p>
+                                                <h4>
+                                                    <?= $e($medicine->medicine_name ?? 'Medicine') ?>
+                                                </h4>
 
-                        <p>
-                            ◷ <strong>Freq:</strong>
-                            <?= $e($medicine->medicine_frequency ?? '--') ?>
-                        </p>
+                                                <p>
+                                                    ♧ <strong>Dose:</strong>
+                                                    <?= $e($medicine->medicine_dose ?? '--') ?>
+                                                </p>
 
-                        <p>
-                            ▦ <strong>Duration:</strong>
-                            <?= $e($medicine->medicine_duration ?? '--') ?>
-                        </p>
-                    </a>
+                                                <p>
+                                                    ◷ <strong>Freq:</strong>
+                                                    <?= $e($medicine->medicine_frequency ?? '--') ?>
+                                                </p>
 
-                    <form
-                        action="<?= URLROOT ?>/index.php?url=vet/deleteMedicalRecord"
-                        method="POST"
-                        onsubmit="return confirm('Are you sure you want to delete this medical record?');"
-                    >
-                        <input
-                            type="hidden"
-                            name="record_id"
-                            value="<?= (int)$medicine->record_id ?>"
-                        >
+                                                <p>
+                                                    ▦ <strong>Duration:</strong>
+                                                    <?= $e($medicine->medicine_duration ?? '--') ?>
+                                                </p>
 
-                        <input
-                            type="hidden"
-                            name="pet_id"
-                            value="<?= (int)$medicine->pet_id ?>"
-                        >
+                                            </a>
 
-                        <button
-                            type="submit"
-                            class="delete-medicine-button"
-                        >
-                            Delete
-                        </button>
-                    </form>
+                                        </div>
 
-                </div>
+                                    <?php endforeach; ?>
 
-            <?php endforeach; ?>
+                                </div>
 
-        </div>
+                            <?php else: ?>
 
-    <?php else: ?>
+                                <p class="muted-note">
+                                    No medicines have been added for this pet.
+                                </p>
 
-        <p class="muted-note">
-            No medicines have been added for this pet.
-        </p>
+                            <?php endif; ?>
 
-    <?php endif; ?>
+                        </div>
+
+                    </section>
+
+                </aside>
+
+            </div>
+
+        </section>
+
+    </main>
 
 </div>
 
 
 <script
-    src="<?= URLROOT ?>/js/vet-health-record-details.js?v=20261027"
+    src="<?= URLROOT ?>/js/vet-health-record-details.js?v=20261122"
     defer>
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("show_vaccinations") === "1") {
+
+        // Activate Vaccinations main tab
+        const vaccinationTab =
+            document.querySelector('[data-tab="vaccinations"]');
+
+        if (vaccinationTab) {
+            vaccinationTab.click();
+        }
+
+        // Activate Vaccination History subtab
+        const historyTab =
+            document.querySelector('[data-vaccine-tab="history"]');
+
+        if (historyTab) {
+            historyTab.click();
+        }
+
+    }
+
+});
 </script>
 
 </body>

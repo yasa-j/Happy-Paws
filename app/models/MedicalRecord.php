@@ -193,20 +193,6 @@ class MedicalRecord
     return $this->db->execute();
 }
 
-    // Delete a medical record
-    public function delete($recordId, $petId)
-    {
-        $this->db->query(
-            "DELETE FROM medical_records
-             WHERE record_id = :record_id
-               AND pet_id = :pet_id"
-        );
-
-        $this->db->bind(':record_id', $recordId);
-        $this->db->bind(':pet_id', $petId);
-
-        return $this->db->execute();
-    }
 
     // Get medicines for a pet
     public function getMedicinesByPetId($petId)
@@ -228,6 +214,38 @@ class MedicalRecord
         ");
 
         $this->db->bind(':pet_id', $petId);
+
+        return $this->db->resultSet();
+    }
+
+        // Get recent medical records for veterinarian dashboard
+
+    public function getRecentRecordsForVet($vetId)
+    {
+        $this->db->query("
+            SELECT
+                mr.record_id,
+                mr.pet_id,
+                mr.visit_date,
+                mr.created_at,
+
+                p.name AS pet_name,
+                p.species,
+                p.breed
+
+            FROM medical_records mr
+
+            INNER JOIN pets p
+                ON mr.pet_id = p.pet_id
+
+            WHERE mr.vet_id = :vet_id
+
+            ORDER BY mr.created_at DESC
+
+            LIMIT 2
+        ");
+
+        $this->db->bind(':vet_id', $vetId);
 
         return $this->db->resultSet();
     }

@@ -76,15 +76,7 @@ $statusClass = strtolower($status) === 'ongoing' ? 'ongoing' : 'completed';
         </div>
 
         <div class="heading-actions">
-            <form method="POST"
-                  action="<?= URLROOT ?>/index.php?url=vet/deleteMedicalRecord/<?= (int)$record->record_id ?>"
-                  onsubmit="return confirm('Are you sure you want to delete this medical record? This action cannot be undone.');">
-
-                <button type="button" class="delete-button" id="openDeleteModal">
-    🗑 Delete Record
-</button>
-            </form>
-
+            
            <a class="edit-button"
    href="<?= URLROOT ?>/index.php?url=vet/editMedicalRecord/<?= (int)$record->record_id ?>">
     ✎ Edit Record
@@ -237,41 +229,6 @@ $statusClass = strtolower($status) === 'ongoing' ? 'ongoing' : 'completed';
 
         </section>
     </main>
-</div>
-<!-- Delete confirmation modal -->
-<div class="delete-modal-overlay" id="deleteModal" aria-hidden="true">
-    <div class="delete-modal" role="dialog"
-         aria-modal="true" aria-labelledby="deleteModalTitle">
-
-        <div class="delete-modal-icon">♜</div>
-
-        <h2 id="deleteModalTitle">Delete Medical Record?</h2>
-
-        <p>
-            Are you sure you want to delete this medical record?
-            This will also remove its medicine details from Active Meds.
-            This action cannot be undone.
-        </p>
-
-        <div class="delete-modal-actions">
-            <button type="button" class="modal-cancel-button" id="cancelDelete">
-                Cancel
-            </button>
-
-            <form method="POST"
-                  action="<?= URLROOT ?>/index.php?url=vet/deleteMedicalRecord/<?= (int)$record->record_id ?>"
-                  id="confirmDeleteForm">
-                <input type="hidden" name="record_id"
-                       value="<?= (int)$record->record_id ?>">
-                <input type="hidden" name="pet_id"
-                       value="<?= (int)$petId ?>">
-
-                <button type="submit" class="modal-delete-button">
-                    Delete Record
-                </button>
-            </form>
-        </div>
-    </div>
 </div>
 
 <script>

@@ -379,324 +379,136 @@
     <?php endif; ?>
 
 </div>
+<!-- =================================================
+     ALL PATIENTS
+     ================================================= -->
 
-            <!-- =================================================
-                 ALL PATIENTS
-                 ================================================= -->
+<div
+    class="records-tab-content"
+    id="all-tab"
+>
 
-            <div
-                class="records-tab-content"
-                id="all-tab"
-            >
+    <div class="all-patients-header">
+
+        <div>
+
+            <h2>All Patients</h2>
+
+            <p>Patients registered with Happy Paws</p>
+
+        </div>
+
+        <span class="patient-count">
+
+            <?= count($data['allPets'] ?? []) ?> Patients
+
+        </span>
+
+    </div>
 
 
-                <div class="all-patients-header">
+    <div class="all-patients-list">
 
-                    <div>
+        <?php if (!empty($data['allPets'])): ?>
 
-                        <h2>
-                            All Patients
-                        </h2>
+            <?php foreach ($data['allPets'] as $pet): ?>
 
-                        <p>
-                            Patients registered with Happy Paws
-                        </p>
+                <?php
+                    $ownerName = trim(
+                        $pet->owner_first_name . ' ' .
+                        $pet->owner_last_name
+                    );
+
+                    $species = strtolower($pet->species);
+
+                    $avatarClass = $species === 'cat'
+                        ? 'cat'
+                        : 'dog';
+
+                    $searchText = strtolower(
+                        $pet->name . ' ' .
+                        $ownerName . ' ' .
+                        $pet->species . ' ' .
+                        $pet->breed
+                    );
+                ?>
+
+                <div
+                    class="patient-record-row"
+                    data-patient="<?= htmlspecialchars($searchText) ?>"
+                >
+
+                    <!-- Pet Avatar -->
+
+                    <div class="patient-small-avatar <?= $avatarClass ?>">
+
+                        <?= htmlspecialchars(
+                            strtoupper(substr($pet->name, 0, 1))
+                        ) ?>
 
                     </div>
 
-                    <span class="patient-count">
-                        6 Patients
-                    </span>
+
+                    <!-- Pet Information -->
+
+                    <div class="patient-row-info">
+
+                        <strong>
+                            <?= htmlspecialchars($pet->name) ?>
+                        </strong>
+
+                        <span>
+
+                            <?= htmlspecialchars($pet->species) ?>
+
+                            <?php if (!empty($pet->breed)): ?>
+
+                                • <?= htmlspecialchars($pet->breed) ?>
+
+                            <?php endif; ?>
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- Owner Information -->
+
+                    <div class="patient-row-owner">
+
+                        <span>Owner</span>
+
+                        <strong>
+                            <?= htmlspecialchars($ownerName) ?>
+                        </strong>
+
+                    </div>
+
+
+                    <!-- View Medical History -->
+
+                    <a
+                        href="<?= URLROOT ?>/index.php?url=vet/healthRecordDetails/<?= (int)$pet->pet_id ?>"
+                        class="patient-view-button"
+                    >
+                        View
+                    </a>
 
                 </div>
 
+            <?php endforeach; ?>
 
-                <div class="all-patients-list">
+        <?php else: ?>
 
+            <p>No registered pets found.</p>
 
-                    <!-- Patient 1 -->
+        <?php endif; ?>
 
-                    <div
-                        class="patient-record-row"
-                        data-patient="luna emily tan feline persian"
-                    >
+    </div>
 
-                        <div class="patient-small-avatar cat">
-                            L
-                        </div>
+</div>
 
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Luna
-                            </strong>
-
-                            <span>
-                                Feline • Persian
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                Emily Tan
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Luna"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Patient 2 -->
-
-                    <div
-                        class="patient-record-row"
-                        data-patient="buddy mark johnson canine golden retriever"
-                    >
-
-                        <div class="patient-small-avatar dog">
-                            B
-                        </div>
-
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Buddy
-                            </strong>
-
-                            <span>
-                                Canine • Golden Retriever
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                Mark Johnson
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Buddy"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Patient 3 -->
-
-                    <div
-                        class="patient-record-row"
-                        data-patient="chloe sarah williams feline siamese"
-                    >
-
-                        <div class="patient-small-avatar chloe">
-                            C
-                        </div>
-
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Chloe
-                            </strong>
-
-                            <span>
-                                Feline • Siamese
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                Sarah Williams
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Chloe"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Patient 4 -->
-
-                    <div
-                        class="patient-record-row"
-                        data-patient="bella michael johnson canine labrador"
-                    >
-
-                        <div class="patient-small-avatar blue">
-                            B
-                        </div>
-
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Bella
-                            </strong>
-
-                            <span>
-                                Canine • Labrador
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                Michael Johnson
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Bella"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Patient 5 -->
-
-                    <div
-                        class="patient-record-row"
-                        data-patient="max david brown canine beagle"
-                    >
-
-                        <div class="patient-small-avatar green">
-                            M
-                        </div>
-
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Max
-                            </strong>
-
-                            <span>
-                                Canine • Beagle
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                David Brown
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Max"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Patient 6 -->
-
-                    <div
-                        class="patient-record-row"
-                        data-patient="coco emma wilson feline persian"
-                    >
-
-                        <div class="patient-small-avatar yellow">
-                            C
-                        </div>
-
-                        <div class="patient-row-info">
-
-                            <strong>
-                                Coco
-                            </strong>
-
-                            <span>
-                                Feline • Persian
-                            </span>
-
-                        </div>
-
-                        <div class="patient-row-owner">
-
-                            <span>
-                                Owner
-                            </span>
-
-                            <strong>
-                                Emma Wilson
-                            </strong>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="patient-view-button"
-                            data-patient="Coco"
-                        >
-                            View
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
+            
 
         </section>
 
