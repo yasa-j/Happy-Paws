@@ -147,6 +147,7 @@ if (!empty($nextAppointment)) {
          ===================================================== -->
 
     <?php require APPROOT . '/views/layouts/petowner-sidebar.php'; ?>
+    
 
 
     <!-- =====================================================
@@ -155,93 +156,11 @@ if (!empty($nextAppointment)) {
 
     <main class="upcoming-main">
 
-
         <!-- =====================================================
-             TOP HEADER
-             ===================================================== -->
+            REUSABLE PET OWNER TOPBAR
+            ===================================================== -->
 
-        <header class="upcoming-topbar">
-
-
-            <div class="upcoming-search">
-
-                <span class="search-icon">
-                    ⌕
-                </span>
-
-
-                <input
-                    type="text"
-                    id="appointmentSearch"
-                    placeholder="Search pets, records..."
-                >
-
-            </div>
-
-
-
-            <div class="topbar-actions">
-
-
-                <!-- Notification -->
-
-                <button
-                    class="topbar-icon-button"
-                    type="button"
-                    title="Notifications"
-                >
-
-                    <span>♧</span>
-
-                    <span class="notification-dot"></span>
-
-                </button>
-
-
-
-                <!-- Cart -->
-
-                <button
-                    class="topbar-icon-button"
-                    type="button"
-                    title="Cart"
-                >
-
-                    🛒
-
-                </button>
-
-
-
-                <div class="topbar-divider"></div>
-
-
-
-                <!-- Profile -->
-
-                <button
-                    class="profile-button"
-                    type="button"
-                >
-
-                    <div class="profile-avatar">
-
-                        <span>👤</span>
-
-                    </div>
-
-
-                    <span class="profile-arrow">
-                        ⌄
-                    </span>
-
-                </button>
-
-
-            </div>
-
-
-        </header>
+        <?php require_once APPROOT . '/views/layouts/petowner-topbar.php'; ?>
 
 
 
