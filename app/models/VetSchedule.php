@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Vet Schedule Model
+ *
+ * Handles:
+ * - Veterinarian weekly schedules
+ * - Veterinarian unavailable dates and times
+ * - Adding unavailable periods
+ * - Updating unavailable periods
+ * - Retrieving unavailable periods
+ * - Checking appointment time availability
+ */
+
 class VetSchedule
 {
     private $db;
@@ -12,8 +24,40 @@ class VetSchedule
 
     /*
     |--------------------------------------------------------------------------
-    | GET UNAVAILABLE PERIODS FOR A VETERINARIAN
+    | GET WEEKLY SCHEDULE
     |--------------------------------------------------------------------------
+    |
+    | Gets the normal working schedule of a veterinarian
+    | for a particular day.
+    |
+    */
+
+    public function getScheduleByVetAndDay($vetId, $dayOfWeek)
+    {
+        $this->db->query(
+            "SELECT *
+             FROM vet_schedules
+             WHERE vet_id = :vet_id
+             AND day_of_week = :day_of_week
+             AND status = 'Available'
+             ORDER BY start_time ASC"
+        );
+
+        $this->db->bind(':vet_id', $vetId);
+        $this->db->bind(':day_of_week', $dayOfWeek);
+
+        return $this->db->resultSet();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | GET ALL UNAVAILABLE PERIODS FOR A VETERINARIAN
+    |--------------------------------------------------------------------------
+    |
+    | Retrieves all unavailable dates and times
+    | belonging to a particular veterinarian.
+    |
     */
 
     public function getUnavailabilityByVet($vetId)
@@ -44,6 +88,10 @@ class VetSchedule
     |--------------------------------------------------------------------------
     | GET ONE UNAVAILABLE PERIOD
     |--------------------------------------------------------------------------
+    |
+    | Retrieves a specific unavailable period
+    | using its ID and veterinarian ID.
+    |
     */
 
     public function getUnavailabilityById($id, $vetId)
@@ -66,7 +114,6 @@ class VetSchedule
         );
 
         $this->db->bind(':id', $id);
-
         $this->db->bind(':vet_id', $vetId);
 
         return $this->db->single();
@@ -75,8 +122,43 @@ class VetSchedule
 
     /*
     |--------------------------------------------------------------------------
+    | GET VET UNAVAILABILITY BY DATE
+    |--------------------------------------------------------------------------
+    |
+    | Gets unavailable periods for a veterinarian
+    | on a particular date.
+    |
+    | Supports:
+    | - Full-day leave
+    | - Partial-day leave
+    |
+    */
+
+    public function getUnavailabilityByVetAndDate($vetId, $date)
+    {
+        $this->db->query(
+            "SELECT *
+             FROM vet_unavailability
+             WHERE vet_id = :vet_id
+             AND unavailable_date = :unavailable_date
+             ORDER BY start_time ASC"
+        );
+
+        $this->db->bind(':vet_id', $vetId);
+        $this->db->bind(':unavailable_date', $date);
+
+        return $this->db->resultSet();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
     | ADD UNAVAILABLE DATE AND TIME
     |--------------------------------------------------------------------------
+    |
+    | Adds a new unavailable date or time
+    | for a veterinarian.
+    |
     */
 
     public function createUnavailability($data)
@@ -131,6 +213,9 @@ class VetSchedule
     |--------------------------------------------------------------------------
     | UPDATE EXISTING UNAVAILABLE DATE AND TIME
     |--------------------------------------------------------------------------
+    |
+    | Updates an existing unavailable period.
+    |
     */
 
     public function updateUnavailability($id, $vetId, $data)
@@ -169,9 +254,38 @@ class VetSchedule
         );
 
         $this->db->bind(':id', $id);
-
         $this->db->bind(':vet_id', $vetId);
 
         return $this->db->execute();
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CHECK WHETHER VET IS UNAVAILABLE
+    |--------------------------------------------------------------------------
+    |
+    | Checks whether a particular appointment time
+    | falls within an unavailable period.
+    |
+    */
+
+    public function isTimeUnavailable($vetId, $date, $time)
+    {
+        $this->db->query(
+            "SELECT *
+             FROM vet_unavailability
+             WHERE vet_id = :vet_id
+             AND unavailable_date = :unavailable_date
+             AND start_time <= :appointment_time
+             AND end_time > :appointment_time"
+        );
+
+        $this->db->bind(':vet_id', $vetId);
+        $this->db->bind(':unavailable_date', $date);
+        $this->db->bind(':appointment_time', $time);
+
+        return $this->db->single();
+    }
+
 }
