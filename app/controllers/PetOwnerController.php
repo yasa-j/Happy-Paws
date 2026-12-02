@@ -285,21 +285,18 @@ class PetOwnerController extends Controller
     /*
     * Pet Owner Notifications
     */
+    
     public function notifications()
     {
-        // Get the logged-in pet owner's ID
         $userId = (int) $_SESSION['user_id'];
-
         $userName = $_SESSION['user_name'] ?? 'Pet Owner';
 
-        // Determine the selected tab
         $tab = $_GET['tab'] ?? 'inbox';
 
         if (!in_array($tab, ['inbox', 'history'], true)) {
             $tab = 'inbox';
         }
 
-        // Allowed notification categories
         $allowedTypes = [
             'appointment',
             'vaccination',
@@ -307,43 +304,42 @@ class PetOwnerController extends Controller
             'clinic_notice'
         ];
 
-        // Validate the selected category
         $type = $_GET['type'] ?? '';
 
         if (!in_array($type, $allowedTypes, true)) {
             $type = '';
         }
 
-        // Load the selected inbox or history records
         $isArchived = ($tab === 'history');
 
-        $notifications = $this->notificationModel
-            ->getNotificationsByUser(
-                $userId,
-                $isArchived,
-                $type !== '' ? $type : null
-            );
+        // Mark all inbox notifications as read when the owner
+        // opens the Inbox. History does not affect unread status.
+        if (!$isArchived) {
+            $this->notificationModel->markAllAsRead($userId);
+        }
 
-        // Retrieve notification counts
-        $unreadCount = $this->notificationModel
-            ->getUnreadCount($userId);
+        // Retrieve notifications after updating their read status.
+        $notifications = $this->notificationModel->getNotificationsByUser(
+            $userId,
+            $isArchived,
+            $type !== '' ? $type : null
+        );
 
-        $historyCount = $this->notificationModel
-            ->getHistoryCount($userId);
+        // Get updated counts.
+        $unreadCount = $this->notificationModel->getUnreadCount($userId);
 
-        // Retrieve unread counts by category
+        $historyCount = $this->notificationModel->getHistoryCount($userId);
+
         $categoryCounts = [];
 
         foreach ($allowedTypes as $notificationType) {
             $categoryCounts[$notificationType] =
-                $this->notificationModel
-                    ->getUnreadCountByType(
-                        $userId,
-                        $notificationType
-                    );
+                $this->notificationModel->getUnreadCountByType(
+                    $userId,
+                    $notificationType
+                );
         }
 
-        // Data passed to the view
         $data = [
             'activePage' => 'notifications',
             'userName' => $userName,
@@ -355,10 +351,9 @@ class PetOwnerController extends Controller
             'categoryCounts' => $categoryCounts
         ];
 
-        // Load the Notifications page
         $this->view('petowner/notifications', $data);
-
     }
+
 
     /*
     * Mark one notification as read
@@ -2846,6 +2841,27 @@ class PetOwnerController extends Controller
 
         header('Location: ' . URLROOT . '/petowner/vetReviews');
         exit;
+    }
+
+    /**
+     * Load Pet Owner views with shared notification data.
+     */
+    public function view($view, $data = [])
+    {
+        // Get the unread notification count for the logged-in owner.
+        if (isset($_SESSION['user_id']) && isset($this->notificationModel)) {
+
+            $userId = (int) $_SESSION['user_id'];
+
+            $data['unreadNotificationCount'] =
+                $this->notificationModel->getUnreadCount($userId);
+
+        } else {
+            $data['unreadNotificationCount'] = 0;
+        }
+
+        // Use the original Controller view method.
+        parent::view($view, $data);
     }
 
 

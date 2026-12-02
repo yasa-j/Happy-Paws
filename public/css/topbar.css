@@ -146,3 +146,23 @@
 .topbar-user .user-arrow {
     color: #687891;
 }
+
+
+/* NOTIFICATION UNREAD DOT */
+
+.notification-link {
+    position: relative;
+}
+
+.notification-dot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 9px;
+    height: 9px;
+    background-color: #ef4444;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-sizing: content-box;
+    z-index: 10;
+}
