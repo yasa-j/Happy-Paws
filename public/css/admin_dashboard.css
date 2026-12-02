@@ -265,6 +265,7 @@ body {
     gap: 8px;
 }
 
+/*
 .header-brand-badge {
     background: var(--primary-light);
     color: var(--primary);
@@ -276,6 +277,7 @@ body {
     letter-spacing: 0.5px;
     border: 1px solid rgba(0, 111, 106, 0.2);
 }
+*/
 
 .header-right {
     display: flex;

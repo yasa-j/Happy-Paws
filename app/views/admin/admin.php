@@ -17,6 +17,10 @@
     <link
         rel="stylesheet"
         href="<?php echo URLROOT; ?>/css/admin_dashboard.css">
+
+    <link rel="stylesheet"
+      href="<?php echo URLROOT; ?>/css/common.css">
+
 </head>
 
 <body>
@@ -122,9 +126,9 @@
                     <img src="<?php echo URLROOT; ?>/public/images/happy_paws_logo.png" alt="Happy Paws Logo" class="header-logo-img">
                     <div class="header-brand-name"> Happy Paws </div>
                 </a>
-                <span class="header-brand-badge"> System Admin </span>
             </div>
 
+            <!--  
             <div class="header-right">
                 <div class="admin-profile">
                     <div class="admin-info">
@@ -137,6 +141,14 @@
                         </span>
                     </div>
                 </div>
+            </div>  -->
+
+            <div class="header-right">
+                <?php
+                    $profileName = $data['adminName'];
+                    $profileRole = $data['adminRole'];
+
+                    require APPROOT . '/views/components/profileLink.php'; ?>
             </div>
         </header>
 
