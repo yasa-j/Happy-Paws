@@ -1,381 +1,227 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    console.log("Happy Paws Add Vaccination loaded.");
+    const form = document.getElementById("vaccination-form");
+
+    const vaccineSelect = document.getElementById("vaccine_id");
+
+    const otherGroup = document.getElementById("other-vaccine-group");
+
+    const otherInput = document.getElementById("other_vaccine_name");
+
+    const catalogTypeGroup = document.getElementById("catalog-type-group");
+
+    const manualTypeGroup = document.getElementById("manual-type-group");
+
+    const vaccineType = document.getElementById("vaccination_type");
+
+    const vaccineTypeDisplay = document.getElementById("vaccination_type_display");
+
+    const manualType = document.getElementById("manual_vaccination_type");
+
+    const doseNumber = document.getElementById("dose_number");
+
+    const dateGiven = document.getElementById("date_given");
+
+    const nextDueDate = document.getElementById("next_due_date");
+
+    const notes = document.getElementById("notes");
+
+    const notesCounter = document.getElementById("notes-counter");
 
 
-    // =========================================================
-    // GET ELEMENTS
-    // =========================================================
+    // =========================================
+    // VACCINE SELECTION
+    // =========================================
 
-    const form =
-        document.getElementById("vaccination-form");
+    function updateVaccineSelection() {
 
-    const vaccineName =
-        document.getElementById("vaccine_name");
+        const isManual = vaccineSelect.value === "other";
 
-    const vaccinationType =
-        document.getElementById("vaccination_type");
+        if (isManual) {
 
-    const status =
-        document.getElementById("status");
+            otherGroup.hidden = false;
 
-    const dateGiven =
-        document.getElementById("date_given");
+            otherInput.disabled = false;
 
-    const nextDueDate =
-        document.getElementById("next_due_date");
+            otherInput.required = true;
 
-    const defaultNextYear =
-        document.getElementById("default-next-year");
+            catalogTypeGroup.hidden = true;
 
-    const notes =
-        document.getElementById("notes");
+            manualTypeGroup.hidden = false;
 
-    const notesCounter =
-        document.getElementById("notes-counter");
+            manualType.disabled = false;
 
+            manualType.required = true;
 
-    // =========================================================
-    // DATE GIVEN - DEFAULT TO TODAY
-    // =========================================================
+            vaccineType.value = "";
 
-    if (dateGiven && !dateGiven.value) {
+            vaccineTypeDisplay.value = "";
 
-        const today =
-            new Date();
+            nextDueDate.readOnly = false;
 
-        const year =
-            today.getFullYear();
+            doseNumber.readOnly = false;
 
-        const month =
-            String(
-                today.getMonth() + 1
-            ).padStart(2, "0");
+        } else {
 
-        const day =
-            String(
-                today.getDate()
-            ).padStart(2, "0");
+            otherGroup.hidden = true;
 
-        dateGiven.value =
-            `${year}-${month}-${day}`;
+            otherInput.disabled = true;
 
-        setNextDueDate();
+            otherInput.required = false;
 
-    }
+            otherInput.value = "";
 
+            catalogTypeGroup.hidden = false;
 
-    // =========================================================
-    // WHEN DATE GIVEN CHANGES
-    // =========================================================
+            manualTypeGroup.hidden = true;
 
-    if (dateGiven) {
+            manualType.disabled = true;
 
-        dateGiven.addEventListener(
-            "change",
-            function () {
+            manualType.required = false;
 
-                setNextDueDate();
+            const option =
+                vaccineSelect.options[vaccineSelect.selectedIndex];
 
-            }
-        );
+            const category = option.dataset.category || "";
 
-    }
+            vaccineType.value = category;
 
+            vaccineTypeDisplay.value = category;
 
-    // =========================================================
-    // +1 YEAR DEFAULT BUTTON
-    // =========================================================
+            nextDueDate.readOnly = false;
 
-    if (defaultNextYear) {
+            doseNumber.readOnly = true;
 
-        defaultNextYear.addEventListener(
-            "click",
-            function () {
-
-                setNextDueDate();
-
-            }
-        );
-
-    }
-
-
-    // =========================================================
-    // CALCULATE NEXT DUE DATE
-    // =========================================================
-
-    function setNextDueDate() {
-
-        if (
-            !dateGiven ||
-            !nextDueDate ||
-            !dateGiven.value
-        ) {
-            return;
         }
 
-
-        const selectedDate =
-            new Date(
-                dateGiven.value + "T00:00:00"
-            );
+    }
 
 
-        selectedDate.setFullYear(
-            selectedDate.getFullYear() + 1
-        );
+    vaccineSelect.addEventListener(
+        "change",
+        updateVaccineSelection
+    );
 
 
-        const year =
-            selectedDate.getFullYear();
+    updateVaccineSelection();
+
+
+    // =========================================
+    // MANUAL VACCINE TYPE
+    // =========================================
+
+    manualType.addEventListener("change", function () {
+
+        vaccineType.value = this.value;
+
+    });
+
+
+    // =========================================
+    // DATE DEFAULT
+    // =========================================
+
+    if (!dateGiven.value) {
+
+        const today = new Date();
+
+        const year = today.getFullYear();
 
         const month =
-            String(
-                selectedDate.getMonth() + 1
-            ).padStart(2, "0");
+            String(today.getMonth() + 1).padStart(2, "0");
 
         const day =
-            String(
-                selectedDate.getDate()
-            ).padStart(2, "0");
+            String(today.getDate()).padStart(2, "0");
 
-
-        nextDueDate.value =
-            `${year}-${month}-${day}`;
+        dateGiven.value = `${year}-${month}-${day}`;
 
     }
 
 
-    // =========================================================
+    // =========================================
     // NOTES COUNTER
-    // =========================================================
+    // =========================================
 
     if (notes && notesCounter) {
 
-        notes.addEventListener(
-            "input",
-            function () {
+        notes.addEventListener("input", function () {
 
-                notesCounter.textContent =
-                    `${this.value.length}/500`;
+            notesCounter.textContent =
+                `${this.value.length}/500`;
 
-            }
-        );
+        });
 
     }
 
 
-    // =========================================================
-    // FORM SUBMISSION
-    // =========================================================
+    // =========================================
+    // FORM VALIDATION
+    // =========================================
 
-    if (form) {
+    form.addEventListener("submit", function (event) {
 
-        form.addEventListener(
-            "submit",
-            function (event) {
+        if (!vaccineSelect.value) {
 
-                let valid = true;
+            event.preventDefault();
 
+            alert("Please select a vaccine.");
 
-                clearErrors();
-
-
-                // Vaccine
-
-                if (
-                    !vaccineName ||
-                    !vaccineName.value
-                ) {
-
-                    showError(
-                        vaccineName,
-                        "Please select a vaccine."
-                    );
-
-                    valid = false;
-
-                }
-
-
-                // Date Given
-
-                if (
-                    !dateGiven ||
-                    !dateGiven.value
-                ) {
-
-                    showError(
-                        dateGiven,
-                        "Please select the date given."
-                    );
-
-                    valid = false;
-
-                }
-
-
-                // Vaccination Type
-
-                if (
-                    !vaccinationType ||
-                    !vaccinationType.value
-                ) {
-
-                    showError(
-                        vaccinationType,
-                        "Please select a vaccination type."
-                    );
-
-                    valid = false;
-
-                }
-
-
-                // Status
-
-                if (
-                    !status ||
-                    !status.value
-                ) {
-
-                    showError(
-                        status,
-                        "Please select a status."
-                    );
-
-                    valid = false;
-
-                }
-
-
-                // Check dates
-
-                if (
-                    dateGiven &&
-                    nextDueDate &&
-                    dateGiven.value &&
-                    nextDueDate.value
-                ) {
-
-                    const given =
-                        new Date(
-                            dateGiven.value
-                        );
-
-                    const next =
-                        new Date(
-                            nextDueDate.value
-                        );
-
-
-                    if (next < given) {
-
-                        showError(
-                            nextDueDate,
-                            "Next due date cannot be before the date given."
-                        );
-
-                        valid = false;
-
-                    }
-
-                }
-
-
-                // Stop submission if invalid
-
-                if (!valid) {
-
-                    event.preventDefault();
-
-                    return;
-
-                }
-
-
-                console.log(
-                    "Vaccination form submitted."
-                );
-
-            }
-        );
-
-    }
-
-
-    // =========================================================
-    // CLEAR ERRORS
-    // =========================================================
-
-    function clearErrors() {
-
-        document
-            .querySelectorAll(".form-group")
-            .forEach(function (group) {
-
-                group.classList.remove(
-                    "input-error"
-                );
-
-            });
-
-
-        document
-            .querySelectorAll(".field-error")
-            .forEach(function (error) {
-
-                error.textContent = "";
-
-            });
-
-    }
-
-
-    // =========================================================
-    // SHOW ERROR
-    // =========================================================
-
-    function showError(
-        input,
-        message
-    ) {
-
-        if (!input) {
             return;
+
         }
 
+        if (
+            vaccineSelect.value === "other" &&
+            !otherInput.value.trim()
+        ) {
 
-        const group =
-            input.closest(
-                ".form-group"
-            );
+            event.preventDefault();
 
+            alert("Please enter the vaccine name.");
 
-        if (!group) {
+            otherInput.focus();
+
             return;
-        }
-
-
-        group.classList.add(
-            "input-error"
-        );
-
-
-        const error =
-            group.querySelector(
-                ".field-error"
-            );
-
-
-        if (error) {
-
-            error.textContent =
-                message;
 
         }
 
-    }
+        if (
+            vaccineSelect.value === "other" &&
+            !manualType.value
+        ) {
+
+            event.preventDefault();
+
+            alert("Please select a vaccine type.");
+
+            manualType.focus();
+
+            return;
+
+        }
+
+        if (!doseNumber.value || Number(doseNumber.value) < 1) {
+
+            event.preventDefault();
+
+            alert("Please enter a valid dose number.");
+
+            return;
+
+        }
+
+        if (!dateGiven.value) {
+
+            event.preventDefault();
+
+            alert("Please select the vaccination date.");
+
+            return;
+
+        }
+
+        console.log("Submitting vaccination record.");
+
+    });
 
 });

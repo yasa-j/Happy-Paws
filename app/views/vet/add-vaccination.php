@@ -47,8 +47,13 @@ $pet = $data['pet'] ?? [
 
     <link
         rel="stylesheet"
-        href="<?php echo URLROOT; ?>/css/vet-add-vaccination.css?v=999">
-    
+        href="<?php echo URLROOT; ?>/css/vet-add-vaccination.css?v=1000">
+        
+    <!-- staff header CSS -->
+     <link
+    rel="stylesheet"
+    href="<?php echo URLROOT; ?>/css/shared-staff-header.css"
+>
 
 </head>
 
@@ -79,89 +84,7 @@ $pet = $data['pet'] ?? [
              TOP HEADER
              ================================================= -->
 
-        <header class="vet-topbar">
-
-
-            <!-- Search -->
-
-            <div class="vet-search">
-
-                <span class="search-icon">
-                    ⌕
-                </span>
-
-                <input
-                    type="text"
-                    placeholder="Search appointments, patients..."
-                >
-
-            </div>
-
-
-            <!-- Header Right -->
-
-            <div class="vet-header-right">
-
-
-                <!-- Notification -->
-
-                <a
-                    href="<?php echo URLROOT; ?>/index.php?url=vet/notifications"
-                    class="header-action"
-                    title="Notifications"
-                >
-                    ♧
-
-                    <span class="notification-dot"></span>
-
-                </a>
-
-
-                <!-- Settings -->
-
-                <button
-                    type="button"
-                    class="header-action"
-                    title="Settings"
-                >
-                    ⚙
-                </button>
-
-
-                <div class="header-divider"></div>
-
-
-                <!-- Profile -->
-
-                <a
-                    href="<?php echo URLROOT; ?>/index.php?url=vet/profile"
-                    class="vet-profile"
-                >
-
-                    
-                    <img
-    src="<?php echo URLROOT; ?>/images/sidebar-icons/profile.png"
-    alt="Profile">
-
-                    <div class="vet-profile-info">
-
-                        <strong>
-    <?php echo htmlspecialchars($_SESSION['staff_name'] ?? 'Veterinarian'); ?>
-</strong>
-
-                        <span>
-                            Lead Veterinarian
-                        </span>
-
-                    </div>
-
-                </a>
-
-            </div>
-
-        </header>
-
-
+        <?php require APPROOT . '/views/layouts/staff-header.php'; ?>
 
         <!-- =================================================
              PAGE
@@ -181,14 +104,6 @@ $pet = $data['pet'] ?? [
 
                 <div class="vaccination-heading">
 
-
-                    <a
-                        href="<?php echo URLROOT; ?>/index.php?url=vet/healthRecordDetails/<?php echo $pet['id']; ?>"
-                        class="vaccination-back-button"
-                        title="Back to Medical Record"
-                    >
-                        ←
-                    </a>
 
 
                     <div>
@@ -232,94 +147,6 @@ $pet = $data['pet'] ?? [
                     </div>
 
                 </div>
-
-
-
-                <!-- =================================================
-                     LUNA SUMMARY
-                     ================================================= -->
-
-                <div class="pet-summary-card">
-
-
-                    <div class="pet-summary-top">
-
-
-                        <div class="pet-summary-image">
-
-                            🐱
-
-                        </div>
-
-
-                        <div class="pet-summary-info">
-
-
-                            <div class="pet-summary-name">
-
-                                <?php echo htmlspecialchars($pet['name']); ?>
-
-                                <span class="pet-status">
-                                    Indoor
-                                </span>
-
-                            </div>
-
-
-                            <span>
-                                <?php echo htmlspecialchars($pet['breed']); ?>
-                                •
-                                <?php echo htmlspecialchars($pet['gender']); ?>
-                            </span>
-
-
-                            <span class="pet-owner">
-                                ♙
-                                <?php echo htmlspecialchars($pet['owner']); ?>
-                            </span>
-
-
-                        </div>
-
-
-                    </div>
-
-
-
-                    <div class="pet-summary-bottom">
-
-
-                        <div>
-
-                            <span>
-                                VACCINATION STATUS
-                            </span>
-
-                            <strong>
-                                ◉ Up to Date
-                            </strong>
-
-                        </div>
-
-
-                        <div>
-
-                            <span>
-                                LAST CHECKUP
-                            </span>
-
-                            <strong>
-                                Sep 12, 2024
-                            </strong>
-
-                        </div>
-
-
-                    </div>
-
-
-                </div>
-
 
             </div>
 
@@ -386,124 +213,166 @@ $pet = $data['pet'] ?? [
 
 
 
-                    <!-- =================================================
-                         ROW 1
-                         ================================================= -->
+                    <!-- ROW 1 -->
 
-                    <div class="form-grid">
+<div class="form-grid">
 
+    <!-- VACCINE NAME -->
 
-                        <!-- Vaccine -->
+<div class="form-group">
 
-                        <div class="form-group">
+    <label for="vaccine_id">
+        Vaccine Name <span>*</span>
+    </label>
 
+    <div class="select-wrapper">
 
-                            <label for="vaccine_name">
+        <select id="vaccine_id" name="vaccine_id">
 
-                                Vaccine Name
+            <option value="">Select registered vaccine</option>
 
-                                <span>*</span>
+            <?php foreach (($data['availableVaccines'] ?? []) as $vaccine): ?>
 
-                            </label>
+                <option
+                    value="<?= (int)$vaccine->vaccine_id ?>"
+                    data-category="<?= htmlspecialchars($vaccine->category) ?>"
+                    <?= (
+                        !empty($data['selectedVaccine']) &&
+                        (int)$data['selectedVaccine']->vaccine_id === (int)$vaccine->vaccine_id
+                    ) ? 'selected' : '' ?>
+                >
 
+                    <?= htmlspecialchars($vaccine->vaccine_name) ?>
 
-                            <div class="select-wrapper">
+                </option>
 
+            <?php endforeach; ?>
 
-                                <select
-                                    id="vaccine_name"
-                                    name="vaccine_name"
-                                    required
-                                >
+            <option value="other">Other / Not in Catalog</option>
 
-                                    <option
-                                        value=""
-                                        selected
-                                        disabled
-                                    >
-                                        Select a vaccine
-                                    </option>
+        </select>
 
+        <span class="select-arrow">⌄</span>
 
-                                    <option value="FVRCP (Core)">
-                                        FVRCP (Core)
-                                    </option>
+    </div>
 
+</div>
 
-                                    <option value="Rabies">
-                                        Rabies
-                                    </option>
+<div
+    class="form-group"
+    id="other-vaccine-group"
+    hidden
+>
 
+    <label for="other_vaccine_name">
+        Enter Vaccine Name <span>*</span>
+    </label>
 
-                                    <option value="FeLV (Lifestyle)">
-                                        FeLV (Lifestyle)
-                                    </option>
+    <input
+        type="text"
+        id="other_vaccine_name"
+        name="other_vaccine_name"
+        placeholder="Enter vaccine name"
+        disabled
+    >
 
-
-                                    <option value="Bordetella">
-                                        Bordetella
-                                    </option>
-
-
-                                    <option value="Leptospirosis">
-                                        Leptospirosis
-                                    </option>
-
-
-                                    <option value="Canine Distemper">
-                                        Canine Distemper
-                                    </option>
+</div>
 
 
-                                    <option value="Canine Parvovirus">
-                                        Canine Parvovirus
-                                    </option>
+   <!-- REGISTERED VACCINE TYPE -->
+
+<div
+    class="form-group"
+    id="catalog-type-group"
+>
+
+    <label for="vaccination_type_display">
+        Vaccine Type
+    </label>
+
+    <input
+        type="text"
+        id="vaccination_type_display"
+        readonly
+    >
+
+    <input
+        type="hidden"
+        id="vaccination_type"
+        name="vaccination_type"
+    >
+
+</div>
 
 
-                                    <option value="Other">
-                                        Other
-                                    </option>
+<!-- MANUAL VACCINE TYPE -->
 
-                                </select>
+<div
+    class="form-group"
+    id="manual-type-group"
+    hidden
+>
+
+    <label for="manual_vaccination_type">
+        Vaccine Type <span>*</span>
+    </label>
+
+    <select
+        id="manual_vaccination_type"
+        name="manual_vaccination_type"
+        disabled
+    >
+
+        <option value="">Select type</option>
+
+        <option value="Core">Core</option>
+
+        <option value="Non-Core">Non-Core</option>
+
+        <option value="Other">Other</option>
+
+    </select>
+
+</div>
+
+<div class="form-group">
+
+    <label for="dose_number">
+        Dose Number <span>*</span>
+    </label>
+
+    <input
+        type="number"
+        id="dose_number"
+        name="dose_number"
+        min="1"
+        value="<?= (int)($data['selectedDose'] ?? 1) ?>"
+        required
+    >
+
+    <small class="field-error"></small>
+
+</div>
 
 
-                                <span class="select-arrow">
-                                    ⌄
-                                </span>
+    <!-- Manufacturer -->
 
+    <div class="form-group">
 
-                            </div>
+        <label for="manufacturer">
+            Manufacturer
+        </label>
 
+        <input
+            type="text"
+            id="manufacturer"
+            name="manufacturer"
+            placeholder="e.g. Zoetis, Merck, Boehringer Ingelheim"
+        >
 
-                            <small class="field-error"></small>
+    </div>
 
-
-                        </div>
-
-
-
-                        <!-- Manufacturer -->
-
-                        <div class="form-group">
-
-
-                            <label for="manufacturer">
-                                Manufacturer
-                            </label>
-
-
-                            <input
-                                type="text"
-                                id="manufacturer"
-                                name="manufacturer"
-                                placeholder="e.g. Zoetis, Merck, Boehringer Ingelheim"
-                            >
-
-
-                        </div>
-
-
-                    </div>
+</div>
 
 
 
@@ -545,179 +414,64 @@ $pet = $data['pet'] ?? [
 
                         <!-- Next Due -->
 
-                        <div class="form-group">
+                       <div class="form-group">
 
+    <label for="next_due_date">
+        Next Due Date
+    </label>
 
-                            <div class="label-with-action">
+    <input
+        type="date"
+        id="next_due_date"
+        name="next_due_date"
+    >
 
+    <small>
+        Automatically calculated for scheduled vaccines.
+        For manual vaccines, enter a date if another vaccination is required.
+    </small>
 
-                                <label for="next_due_date">
-                                    Next Due Date
-                                </label>
-
-
-                                <button
-                                    type="button"
-                                    id="default-next-year"
-                                    class="date-default-button"
-                                >
-                                    +1 Year Default
-                                </button>
-
-
-                            </div>
-
-
-                            <input
-                                type="date"
-                                id="next_due_date"
-                                name="next_due_date"
-                            >
-
-
-                            <small class="field-error"></small>
-
-
-                        </div>
+</div>
 
 
                     </div>
 
 
 
-                    <!-- =================================================
-                         ROW 3
-                         ================================================= -->
+                    <!-- ROW 3 -->
 
-                    <div class="form-grid">
+<div class="form-grid">
 
+    <!-- Status -->
 
-                        <!-- Vaccination Type -->
+    <div class="form-group">
 
-                        <div class="form-group">
+        <label for="status">
+            Status
+            <span>*</span>
+        </label>
 
+        <div class="select-wrapper">
 
-                            <label for="vaccination_type">
+            <select
+                id="status"
+                name="status"
+                required
+            >
 
-                                Vaccination Type
+                <option value="Completed">
+                    Completed
+                </option>
 
-                                <span>*</span>
+            </select>
 
-                            </label>
+            <span class="select-arrow">⌄</span>
 
+        </div>
 
-                            <div class="select-wrapper">
+    </div>
 
-
-                                <select
-                                    id="vaccination_type"
-                                    name="vaccination_type"
-                                    required
-                                >
-
-                                    <option
-                                        value=""
-                                        selected
-                                        disabled
-                                    >
-                                        Select type
-                                    </option>
-
-
-                                    <option value="Core">
-                                        Core
-                                    </option>
-
-
-                                    <option value="Lifestyle">
-                                        Lifestyle
-                                    </option>
-
-
-                                    <option value="Booster">
-                                        Booster
-                                    </option>
-
-
-                                    <option value="Rabies">
-                                        Rabies
-                                    </option>
-
-
-                                    <option value="Other">
-                                        Other
-                                    </option>
-
-                                </select>
-
-
-                                <span class="select-arrow">
-                                    ⌄
-                                </span>
-
-
-                            </div>
-
-
-                            <small class="field-error"></small>
-
-
-                        </div>
-
-
-
-                        <!-- Status -->
-
-                        <div class="form-group">
-
-
-                            <label for="status">
-
-                                Status
-
-                                <span>*</span>
-
-                            </label>
-
-
-                            <div class="select-wrapper">
-
-
-                                <select
-                                    id="status"
-                                    name="status"
-                                    required
-                                >
-
-                                    <option value="Completed">
-                                        Completed
-                                    </option>
-
-
-                                    <option value="Due">
-                                        Due
-                                    </option>
-
-
-                                    <option value="Overdue">
-                                        Overdue
-                                    </option>
-
-                                </select>
-
-
-                                <span class="select-arrow">
-                                    ⌄
-                                </span>
-
-
-                            </div>
-
-
-                        </div>
-
-
-                    </div>
+</div>
 
 
 
@@ -808,6 +562,47 @@ $pet = $data['pet'] ?? [
 <!-- =========================================================
      JAVASCRIPT
      ========================================================= -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const vaccineSelect = document.getElementById('vaccine_id');
+
+    const otherGroup = document.getElementById('other-vaccine-group');
+
+    const otherInput = document.getElementById('other_vaccine_name');
+
+    function updateVaccineSelection() {
+
+        if (vaccineSelect.value === 'other') {
+
+            otherGroup.hidden = false;
+
+            otherInput.disabled = false;
+
+            otherInput.required = true;
+
+        } else {
+
+            otherGroup.hidden = true;
+
+            otherInput.disabled = true;
+
+            otherInput.required = false;
+
+            otherInput.value = '';
+        }
+    }
+
+    vaccineSelect.addEventListener(
+        'change',
+        updateVaccineSelection
+    );
+
+    updateVaccineSelection();
+
+});
+</script>
 
 <script
     src="<?php echo URLROOT; ?>/js/vet-add-vaccination.js?v=4"

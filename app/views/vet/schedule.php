@@ -18,11 +18,20 @@
     <!-- Vet Sidebar CSS -->
     <link
         rel="stylesheet"
-        href="<?php echo URLROOT; ?>/css/vet-sidebar.css?v=3">
+        href="<?php echo URLROOT; ?>/css/vet-sidebar.css?v=3"
     >
 
     <!-- Schedule CSS -->
-    <link rel="stylesheet" href="<?php echo URLROOT; ?>/css/vet-schedule.css?v=999">
+    <link
+        rel="stylesheet"
+        href="<?php echo URLROOT; ?>/css/vet-schedule.css?v=1001"
+    >
+
+    <!-- Staff Header CSS -->
+    <link
+        rel="stylesheet"
+        href="<?php echo URLROOT; ?>/css/shared-staff-header.css"
+    >
 
 </head>
 
@@ -32,97 +41,31 @@
 <div class="vet-page">
 
 
-    <!-- =========================================================
-         SIDEBAR
-         ========================================================= -->
+    <!-- SIDEBAR -->
 
     <?php require_once APPROOT . '/views/layouts/vet_sidebar.php'; ?>
 
 
-    <!-- =========================================================
-         MAIN AREA
-         ========================================================= -->
+    <!-- MAIN AREA -->
 
     <main class="vet-main">
 
 
-        <!-- =====================================================
-             TOP HEADER
-             ===================================================== -->
+        <!-- TOP HEADER -->
 
-        <header class="vet-topbar">
-
-            <!-- Search -->
-            <div class="vet-search">
-
-                <span class="search-icon">⌕</span>
-
-                <input
-                    type="text"
-                    placeholder="Search appointments, patients..."
-                >
-
-            </div>
+        <?php require APPROOT . '/views/layouts/staff-header.php'; ?>
 
 
-            <!-- Header right -->
-            <div class="vet-header-right">
-
-                <!-- Notification -->
-                <button class="header-action notification-button">
-                    ♧
-                    <span class="notification-dot"></span>
-                </button>
-
-
-                <!-- Settings -->
-                <button class="header-action">
-                    ⚙
-                </button>
-
-
-                <!-- Divider -->
-                <div class="header-divider"></div>
-
-
-                <!-- Profile -->
-                <div class="vet-profile">
-
-                  
-                    <img
-    src="<?php echo URLROOT; ?>/images/sidebar-icons/profile.png"
-    alt="Profile">
-
-                    <div class="vet-profile-info">
-
-                        <strong>
-    <?php echo htmlspecialchars($_SESSION['staff_name'] ?? 'Veterinarian'); ?>
-</strong>
-
-                        <span>Lead Veterinarian</span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </header>
-
-
-        <!-- =====================================================
-             PAGE CONTENT
-             ===================================================== -->
+        <!-- PAGE CONTENT -->
 
         <section class="schedule-content">
 
 
-            <!-- Page heading -->
+            <!-- PAGE HEADING -->
 
             <div class="schedule-heading">
 
                 <h1>Schedule</h1>
-
 
                 <div class="today-box">
 
@@ -132,7 +75,9 @@
 
                         <small>TODAY</small>
 
-                        <strong>Oct 24, 2024</strong>
+                        <strong>
+                            <?php echo date('M d, Y'); ?>
+                        </strong>
 
                     </div>
 
@@ -141,357 +86,569 @@
             </div>
 
 
-
             <!-- =================================================
-                 SCHEDULE GRID
+                 SCHEDULE TABS
                  ================================================= -->
 
-            <div class="schedule-grid">
+            <div class="schedule-tabs">
+
+                <a
+                    class="schedule-tab <?php echo (($data['activeTab'] ?? 'my-schedule') === 'my-schedule') ? 'active' : ''; ?>"
+                    href="<?php echo URLROOT; ?>/index.php?url=vet/schedule&tab=my-schedule"
+                >
+                    My Schedule
+                </a>
 
 
-                <!-- =============================================
-                     APPOINTMENTS
-                     ============================================= -->
+                <a
+                    class="schedule-tab <?php echo (($data['activeTab'] ?? '') === 'update-schedule') ? 'active' : ''; ?>"
+                    href="<?php echo URLROOT; ?>/index.php?url=vet/schedule&tab=update-schedule"
+                >
+                    Update Schedule
+                </a>
 
-                <section class="appointments-card">
+            </div>
 
 
-                    <div class="appointments-header">
+            <!-- SUCCESS MESSAGE -->
+
+            <?php if (!empty($data['scheduleMessage'])): ?>
+
+                <div class="schedule-alert success">
+
+                    <?php
+                    echo htmlspecialchars($data['scheduleMessage']);
+                    ?>
+
+                </div>
+
+            <?php endif; ?>
+
+
+            <!-- ERROR MESSAGE -->
+
+            <?php if (!empty($data['scheduleError'])): ?>
+
+                <div class="schedule-alert error">
+
+                    <?php
+                    echo htmlspecialchars($data['scheduleError']);
+                    ?>
+
+                </div>
+
+            <?php endif; ?>
+
+
+            <!-- =================================================
+                 UPDATE SCHEDULE TAB
+                 ================================================= -->
+
+            <?php if (($data['activeTab'] ?? 'my-schedule') === 'update-schedule'): ?>
+
+
+                <?php
+                $editing = $data['editingUnavailability'] ?? null;
+                ?>
+
+
+                <section class="update-schedule-panel">
+
+
+                    <!-- FORM HEADING -->
+
+                    <div class="update-panel-heading">
 
                         <div>
 
                             <h2>
-                                Appointments for Selected Date
+                                <?php
+                                echo $editing
+                                    ? 'Edit Unavailable Time'
+                                    : 'Add Unavailable Date & Time';
+                                ?>
                             </h2>
 
-                            <p id="selected-date-text">
-                                Monday, 25 October 2027
+                            <p>
+                                Set the date and time when you will not be available for appointments.
                             </p>
 
                         </div>
 
-
-                        <div class="appointment-total">
-
-                            Total:
-                            <strong id="appointment-total">
-                                8
-                            </strong>
-
-                        </div>
-
                     </div>
 
 
-                    <div class="appointments-divider"></div>
+                    <!-- UNAVAILABILITY FORM -->
 
-
-                    <!-- Appointment list -->
-
-                    <div
-                        class="appointment-list"
-                        id="appointment-list"
+                    <form
+                        class="unavailability-form"
+                        method="POST"
+                        action="<?php echo URLROOT; ?>/index.php?url=vet/saveUnavailability"
                     >
 
 
-                        <!-- Appointment 1 -->
-
-                        <div class="appointment-card">
-
-                            <div class="appointment-time">
-
-                                <strong>09:00</strong>
-
-                                <span>30 min</span>
-
-                            </div>
+                        <input
+                            type="hidden"
+                            name="unavailability_id"
+                            value="<?php echo htmlspecialchars($editing->unavailability_id ?? ''); ?>"
+                        >
 
 
-                            <div class="appointment-pet-image">
+                        <div class="unavailability-fields">
 
-                                <img
-                                    src="<?php echo URLROOT; ?>/images/happy_paws_logo.png"
-                                    alt="Buddy"
+
+                            <!-- DATE -->
+
+                            <label>
+
+                                <span>Unavailable Date</span>
+
+                                <input
+                                    type="date"
+                                    name="unavailable_date"
+                                    required
+                                    min="<?php echo date('Y-m-d'); ?>"
+                                    value="<?php echo htmlspecialchars($editing->unavailable_date ?? ''); ?>"
                                 >
 
-                            </div>
+                            </label>
 
 
-                            <div class="appointment-pet-info">
+                            <!-- START TIME -->
 
-                                <h3>Buddy</h3>
+                            <label>
 
-                                <p>
-                                    Owner:
-                                    <br>
-                                    John
-                                    <br>
-                                    Smith
-                                </p>
+                                <span>Start Time</span>
 
-                            </div>
-
-
-                            <div class="appointment-purpose">
-
-                                Annual
-                                <br>
-                                Checkup
-
-                            </div>
-
-
-                            <div class="appointment-status completed">
-
-                                Completed
-
-                            </div>
-
-                        </div>
-
-
-
-                        <!-- Appointment 2 -->
-
-                        <div class="appointment-card">
-
-                            <div class="appointment-time">
-
-                                <strong>09:45</strong>
-
-                                <span>15 min</span>
-
-                            </div>
-
-
-                            <div class="appointment-pet-image paw">
-
-                                🐾
-
-                            </div>
-
-
-                            <div class="appointment-pet-info">
-
-                                <h3>Luna</h3>
-
-                                <p>
-                                    Owner:
-                                    <br>
-                                    Emily
-                                    <br>
-                                    Davis
-                                </p>
-
-                            </div>
-
-
-                            <div class="appointment-purpose">
-
-                                Vaccination
-
-                            </div>
-
-
-                            <div class="appointment-status checked">
-
-                                Checked
-                                <br>
-                                In
-
-                            </div>
-
-                        </div>
-
-
-
-                        <!-- Appointment 3 -->
-
-                        <div class="appointment-card">
-
-                            <div class="appointment-time">
-
-                                <strong>10:30</strong>
-
-                                <span>45 min</span>
-
-                            </div>
-
-
-                            <div class="appointment-pet-image">
-
-                                <img
-                                    src="<?php echo URLROOT; ?>/images/happy_paws_logo.png"
-                                    alt="Bella"
+                                <input
+                                    type="time"
+                                    name="start_time"
+                                    required
+                                    value="<?php echo htmlspecialchars(isset($editing->start_time) ? substr($editing->start_time, 0, 5) : ''); ?>"
                                 >
 
-                            </div>
+                            </label>
 
 
-                            <div class="appointment-pet-info">
+                            <!-- END TIME -->
 
-                                <h3>Bella</h3>
+                            <label>
 
-                                <p>
-                                    Owner:
-                                    <br>
-                                    Michael
-                                    <br>
-                                    Johnson
-                                </p>
+                                <span>End Time</span>
 
-                            </div>
+                                <input
+                                    type="time"
+                                    name="end_time"
+                                    required
+                                    value="<?php echo htmlspecialchars(isset($editing->end_time) ? substr($editing->end_time, 0, 5) : ''); ?>"
+                                >
 
-
-                            <div class="appointment-purpose">
-
-                                Dental
-                                <br>
-                                Exam
-
-                            </div>
+                            </label>
 
 
-                            <div class="appointment-status pending">
+                            <!-- REASON -->
 
-                                Pending
+                            <label class="reason-field">
 
-                            </div>
+                                <span>Reason</span>
+
+                                <input
+                                    type="text"
+                                    name="reason"
+                                    maxlength="255"
+                                    required
+                                    placeholder="e.g. Personal appointment, Sick leave"
+                                    value="<?php echo htmlspecialchars($editing->reason ?? ''); ?>"
+                                >
+
+                            </label>
+
 
                         </div>
 
 
-                    </div>
+                        <!-- BUTTONS -->
 
-                </section>
+                        <div class="unavailability-actions">
 
+                            <button
+                                type="submit"
+                                class="save-unavailability-btn"
+                            >
 
+                                <?php
+                                echo $editing
+                                    ? 'Update Unavailability'
+                                    : 'Save Unavailability';
+                                ?>
 
-                <!-- =============================================
-                     CALENDAR
-                     ============================================= -->
-
-                <section class="calendar-card">
-
-
-                    <!-- Calendar header -->
-
-                    <div class="calendar-header">
-
-                        <button
-                            type="button"
-                            class="calendar-arrow"
-                            id="previous-month"
-                        >
-                            ‹
-                        </button>
+                            </button>
 
 
-                        <h2 id="calendar-month">
-                            October 2027
-                        </h2>
+                            <?php if ($editing): ?>
 
+                                <a
+                                    class="cancel-edit-btn"
+                                    href="<?php echo URLROOT; ?>/index.php?url=vet/schedule&tab=update-schedule"
+                                >
+                                    Cancel
+                                </a>
 
-                        <button
-                            type="button"
-                            class="calendar-today"
-                            id="calendar-today"
-                        >
-                            Today
-                        </button>
-
-
-                        <button
-                            type="button"
-                            class="calendar-arrow"
-                            id="next-month"
-                        >
-                            ›
-                        </button>
-
-                    </div>
-
-
-
-                    <!-- Week days -->
-
-                    <div class="calendar-weekdays">
-
-                        <span>S</span>
-                        <span>M</span>
-                        <span>T</span>
-                        <span>W</span>
-                        <span>T</span>
-                        <span>F</span>
-                        <span>S</span>
-
-                    </div>
-
-
-
-                    <!-- Calendar dates -->
-
-                    <div
-                        class="calendar-days"
-                        id="calendar-days"
-                    >
-
-                    </div>
-
-
-
-                    <!-- Calendar legend -->
-
-                    <div class="calendar-divider"></div>
-
-
-                    <div class="calendar-legend">
-
-                        <div class="legend-item">
-
-                            <span class="legend-dot available"></span>
-
-                            <span>Available</span>
+                            <?php endif; ?>
 
                         </div>
 
 
-                        <div class="legend-item">
-
-                            <span class="legend-dot busy"></span>
-
-                            <span>Busy</span>
-
-                        </div>
+                    </form>
 
 
-                        <div class="legend-item">
+                    <!-- =================================================
+                         EXISTING UNAVAILABLE DATES
+                         ================================================= -->
 
-                            <span class="legend-dot booked"></span>
-
-                            <span>Fully Booked</span>
-
-                        </div>
-
-                    </div>
+                    <div class="existing-unavailability">
 
 
-                    <div class="no-appointments-legend">
+                        <h2>Existing Unavailable Dates</h2>
 
-                        <span class="legend-dot no-appointments"></span>
 
-                        <span>No Appts</span>
+                        <?php if (!empty($data['unavailability'])): ?>
+
+
+                            <div class="unavailability-table-wrap">
+
+
+                                <table class="unavailability-table">
+
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th>Date</th>
+
+                                            <th>Start Time</th>
+
+                                            <th>End Time</th>
+
+                                            <th>Reason</th>
+
+                                            <th>Action</th>
+
+                                        </tr>
+
+                                    </thead>
+
+
+                                    <tbody>
+
+
+                                        <?php foreach ($data['unavailability'] as $item): ?>
+
+
+                                            <tr>
+
+
+                                                <td>
+
+                                                    <?php
+                                                    echo htmlspecialchars(
+                                                        date(
+                                                            'M d, Y',
+                                                            strtotime($item->unavailable_date)
+                                                        )
+                                                    );
+                                                    ?>
+
+                                                </td>
+
+
+                                                <td>
+
+                                                    <?php
+                                                    echo htmlspecialchars(
+                                                        date(
+                                                            'h:i A',
+                                                            strtotime($item->start_time)
+                                                        )
+                                                    );
+                                                    ?>
+
+                                                </td>
+
+
+                                                <td>
+
+                                                    <?php
+                                                    echo htmlspecialchars(
+                                                        date(
+                                                            'h:i A',
+                                                            strtotime($item->end_time)
+                                                        )
+                                                    );
+                                                    ?>
+
+                                                </td>
+
+
+                                                <td>
+
+                                                    <?php
+                                                    echo htmlspecialchars($item->reason);
+                                                    ?>
+
+                                                </td>
+
+
+                                                <td>
+
+                                                    <a
+                                                        class="edit-unavailability-link"
+                                                        href="<?php echo URLROOT; ?>/index.php?url=vet/schedule&tab=update-schedule&edit_unavailability=<?php echo (int)$item->unavailability_id; ?>"
+                                                    >
+                                                        Edit
+                                                    </a>
+
+                                                </td>
+
+
+                                            </tr>
+
+
+                                        <?php endforeach; ?>
+
+
+                                    </tbody>
+
+
+                                </table>
+
+
+                            </div>
+
+
+                        <?php else: ?>
+
+
+                            <p class="empty-unavailability">
+
+                                You have not added any unavailable dates yet.
+
+                            </p>
+
+
+                        <?php endif; ?>
+
 
                     </div>
 
 
                 </section>
 
-            </div>
+
+            <?php else: ?>
+
+
+                <!-- =================================================
+                     MY SCHEDULE TAB
+                     ================================================= -->
+
+
+                <div class="schedule-grid">
+
+
+                    <!-- APPOINTMENTS -->
+
+                    <section class="appointments-card">
+
+
+                        <div class="appointments-header">
+
+
+                            <div>
+
+                                <h2>
+                                    Appointments for Selected Date
+                                </h2>
+
+                                <p id="selected-date-text"></p>
+
+                            </div>
+
+
+                            <div class="appointment-total">
+
+                                Total:
+
+                                <strong id="appointment-total">
+                                    0
+                                </strong>
+
+                            </div>
+
+
+                        </div>
+
+
+                        <div class="appointments-divider"></div>
+
+
+                        <!-- APPOINTMENT LIST -->
+
+                        <div
+                            class="appointment-list"
+                            id="appointment-list"
+                        >
+
+                            <!-- Appointment cards are built by vet-schedule.js -->
+
+                        </div>
+
+
+                    </section>
+
+
+
+                    <!-- CALENDAR -->
+
+                    <section class="calendar-card">
+
+
+                        <!-- CALENDAR HEADER -->
+
+                        <div class="calendar-header">
+
+
+                            <button
+                                type="button"
+                                class="calendar-arrow"
+                                id="previous-month"
+                            >
+                                ‹
+                            </button>
+
+
+                            <h2 id="calendar-month">
+                                October 2027
+                            </h2>
+
+
+                            <button
+                                type="button"
+                                class="calendar-today"
+                                id="calendar-today"
+                            >
+                                Today
+                            </button>
+
+
+                            <button
+                                type="button"
+                                class="calendar-arrow"
+                                id="next-month"
+                            >
+                                ›
+                            </button>
+
+
+                        </div>
+
+
+
+                        <!-- WEEK DAYS -->
+
+                        <div class="calendar-weekdays">
+
+                            <span>S</span>
+
+                            <span>M</span>
+
+                            <span>T</span>
+
+                            <span>W</span>
+
+                            <span>T</span>
+
+                            <span>F</span>
+
+                            <span>S</span>
+
+                        </div>
+
+
+
+                        <!-- CALENDAR DAYS -->
+
+                        <div
+                            class="calendar-days"
+                            id="calendar-days"
+                        >
+
+                        </div>
+
+
+
+                        <!-- CALENDAR LEGEND -->
+
+                        <div class="calendar-divider"></div>
+
+
+                        <div class="calendar-legend">
+
+
+                            <div class="legend-item">
+
+                                <span class="legend-dot available"></span>
+
+                                <span>Available</span>
+
+                            </div>
+
+
+                            <div class="legend-item">
+
+                                <span class="legend-dot busy"></span>
+
+                                <span>Busy</span>
+
+                            </div>
+
+
+                            <div class="legend-item">
+
+                                <span class="legend-dot booked"></span>
+
+                                <span>Fully Booked</span>
+
+                            </div>
+
+
+                        </div>
+
+
+                        <div class="no-appointments-legend">
+
+                            <span class="legend-dot no-appointments"></span>
+
+                            <span>No Appts</span>
+
+                        </div>
+
+
+                    </section>
+
+
+                </div>
+
+
+            <?php endif; ?>
+
 
         </section>
 
+
     </main>
+
 
 </div>
 
@@ -500,6 +657,26 @@
 <!-- =========================================================
      JAVASCRIPT
      ========================================================= -->
+
+<script>
+
+    // Appointments of the logged-in veterinarian
+
+    window.vetAppointments = <?php
+
+        echo json_encode(
+            $data['appointmentsByDate'] ?? new stdClass(),
+
+            JSON_HEX_TAG |
+            JSON_HEX_AMP |
+            JSON_HEX_APOS |
+            JSON_HEX_QUOT
+        );
+
+    ?>;
+
+</script>
+
 
 <script src="<?php echo URLROOT; ?>/js/vet-schedule.js"></script>
 

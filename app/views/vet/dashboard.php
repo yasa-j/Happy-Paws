@@ -16,7 +16,11 @@
     <link rel="stylesheet"
           href="<?php echo URLROOT; ?>/css/vet-sidebar.css?v=3">
 
-    <!-- Vet Dashboard CSS -->
+<!-- staff header CSS -->
+ <link
+    rel="stylesheet"
+    href="<?php echo URLROOT; ?>/css/shared-staff-header.css"
+>
    <!-- Vet Dashboard CSS -->
 <link rel="stylesheet"
       href="<?php echo URLROOT; ?>/css/vet-dashboard.css?v=3">
@@ -38,61 +42,7 @@
 
         <!-- ================= HEADER ================= -->
 
-        <header class="vet-header">
-
-            <div class="vet-search">
-
-                <span class="search-icon">⌕</span>
-
-                <input
-                    type="text"
-                    placeholder="Search appointments, patients..."
-                >
-
-            </div>
-
-
-            <div class="vet-header-right">
-
-                <!-- Notification -->
-                <span class="header-notification">
-                    ♧
-                    <span class="notification-dot"></span>
-                </span>
-
-
-                <!-- Settings -->
-                <span class="header-settings">
-                    ⚙
-                </span>
-
-
-                <div class="header-divider"></div>
-
-
-                <!-- Vet Profile -->
-                <div class="vet-profile">
-
-                    
-                    <img
-    src="<?php echo URLROOT; ?>/images/sidebar-icons/profile.png"
-    alt="Profile">
-
-                    <div>
-
-                        <strong>
-    <?php echo htmlspecialchars($_SESSION['staff_name'] ?? 'Veterinarian'); ?>
-</strong>
-
-                        <span>Lead Veterinarian</span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </header>
+        <?php require APPROOT . '/views/layouts/staff-header.php'; ?>
 
 
         <!-- ================= WELCOME ================= -->
@@ -101,7 +51,9 @@
 
             <div>
 
-                <h1>Welcome Back, Dr.Michael Vance </h1>
+                <h1>
+    Welcome Back, Dr. <?= htmlspecialchars($data['vetName']) ?>
+</h1>
 
             </div>
 
@@ -114,99 +66,235 @@
 
                     <small>TODAY</small>
 
-                    <strong>Oct 24, 2024</strong>
+                    <strong>
+    <?= htmlspecialchars($data['todayDate']) ?>
+</strong>
 
                 </div>
 
             </div>
 
         </section>
+<!-- ================= DASHBOARD CHARTS ================= -->
 
+<?php
+    $appointmentTotal = (int)($data['totalToday'] ?? 0);
+    $completedCount = (int)($data['completedToday'] ?? 0);
+    $pendingCount = (int)($data['pendingToday'] ?? 0);
 
-        <!-- ================= STATISTICS ================= -->
+    $appointmentDenominator = $completedCount + $pendingCount;
 
-        <section class="stats-grid">
+    $completedPercent = $appointmentDenominator > 0
+        ? ($completedCount / $appointmentDenominator) * 100
+        : 0;
 
+    $pendingPercent = $appointmentDenominator > 0
+        ? ($pendingCount / $appointmentDenominator) * 100
+        : 0;
 
-            <!-- Today's Appointments -->
+    $ratingCounts = $data['ratingCounts'] ?? [
+        5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0
+    ];
 
-            <div class="stat-card">
+    $totalReviews = (int)($data['totalReviews'] ?? 0);
 
-                <div class="stat-icon">
-                    ▣
+    $ratingColors = [
+        5 => '#07865D',
+        4 => '#8DDEA0',
+        3 => '#F3E66B',
+        2 => '#F5A623',
+        1 => '#E84545'
+    ];
+
+    $ratingGradientParts = [];
+    $ratingLegend = [];
+    $ratingOffset = 0;
+
+    foreach ([5, 4, 3, 2, 1] as $star) {
+
+        $count = (int)($ratingCounts[$star] ?? 0);
+
+        $percent = $totalReviews > 0
+            ? ($count / $totalReviews) * 100
+            : 0;
+
+        $ratingLegend[$star] = [
+            'count' => $count,
+            'percent' => $percent
+        ];
+
+        if ($percent > 0) {
+
+            $nextOffset = $ratingOffset + $percent;
+
+            $ratingGradientParts[] =
+                $ratingColors[$star] . ' ' .
+                number_format($ratingOffset, 3, '.', '') . '% ' .
+                number_format($nextOffset, 3, '.', '') . '%';
+
+            $ratingOffset = $nextOffset;
+        }
+    }
+
+    $ratingGradient = $totalReviews > 0
+        ? 'conic-gradient(' . implode(', ', $ratingGradientParts) . ')'
+        : 'conic-gradient(#E8EFED 0% 100%)';
+?>
+
+<section class="dashboard-chart-grid">
+
+    <!-- Today's Appointments Chart -->
+
+    <article class="dashboard-chart-card">
+
+        <h2 class="chart-card-title">
+            <span class="chart-title-icon">▦</span>
+            Today's Appointments
+        </h2>
+
+        <div class="chart-content">
+
+            <div
+                class="donut-chart appointment-donut"
+                style="--completed-percent: <?= number_format($completedPercent, 3, '.', '') ?>%;"
+            >
+
+                <div class="donut-center">
+
+                    <strong><?= $appointmentTotal ?></strong>
+
+                    <span>Total</span>
+                    <span>Appointments</span>
+
                 </div>
 
-                <span class="stat-title">
-                    Today's<br>
-                    Appointments
-                </span>
+            </div>
 
-                <strong class="stat-number">
-                    12
-                </strong>
+            <div class="chart-legend appointment-legend">
+
+                <div class="legend-row">
+
+                    <span class="legend-dot completed-dot"></span>
+
+                    <span>Completed</span>
+
+                    <strong><?= $completedCount ?></strong>
+
+                    <small>
+                        <?= number_format($completedPercent, 0) ?>%
+                    </small>
+
+                </div>
+
+                <div class="legend-row">
+
+                    <span class="legend-dot pending-dot"></span>
+
+                    <span>Pending</span>
+
+                    <strong><?= $pendingCount ?></strong>
+
+                    <small>
+                        <?= number_format($pendingPercent, 0) ?>%
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </article>
+
+
+    <!-- Ratings Chart -->
+
+    <article class="dashboard-chart-card">
+
+        <h2 class="chart-card-title">
+
+            <span class="chart-title-icon rating-title-icon">★</span>
+
+            Ratings
+
+        </h2>
+
+        <div class="chart-content">
+
+            <div
+                class="donut-chart rating-donut"
+                style="background: <?= htmlspecialchars($ratingGradient, ENT_QUOTES, 'UTF-8') ?>;"
+            >
+
+                <div class="donut-center">
+
+                    <strong>
+                        <?= htmlspecialchars($data['averageRating']) ?><small>/5</small>
+                    </strong>
+
+                    <span>Average</span>
+                    <span>Rating</span>
+
+                </div>
 
             </div>
 
 
-            <!-- Completed Today -->
+            <div class="chart-legend rating-legend">
 
-            <div class="stat-card">
+                <?php foreach ([5, 4, 3, 2, 1] as $star): ?>
 
-                <div class="stat-icon">
-                    ●
-                </div>
+                    <div class="legend-row">
 
-                <span class="stat-title">
-                    Completed Today
-                </span>
+                        <span
+                            class="legend-dot"
+                            style="background: <?= $ratingColors[$star] ?>;"
+                        ></span>
 
-                <strong class="stat-number">
-                    8
-                </strong>
+                        <span>
+                            <?= $star ?>
+                            <?= $star === 1 ? 'Star' : 'Stars' ?>
+                        </span>
 
-            </div>
+                        <strong>
+                            <?= $ratingLegend[$star]['count'] ?>
+                        </strong>
 
+                        <small>
+                            <?= number_format($ratingLegend[$star]['percent'], 0) ?>%
+                        </small>
 
-            <!-- Pending Consultations -->
+                    </div>
 
-            <div class="stat-card">
-
-                <div class="stat-icon">
-                    ♧
-                </div>
-
-                <span class="stat-title">
-                    Pending<br>
-                    Consultations
-                </span>
-
-                <strong class="stat-number">
-                    4
-                </strong>
+                <?php endforeach; ?>
 
             </div>
 
+        </div>
 
-            <!-- Average Rating -->
+    </article>
 
-            <div class="stat-card">
+    <!-- WEEKLY SCHEDULE CHART -->
 
-                <div class="stat-icon">
-                    ★
-                </div>
+<article class="dashboard-chart-card weekly-chart-card">
 
-                <span class="stat-title">
-                    Average Rating
-                </span>
+    <h2 class="chart-card-title">
 
-                <strong class="stat-number">
-                    4.9<span class="rating-small">/5</span>
-                </strong>
+        <span class="chart-title-icon">▥</span>
 
-            </div>
+        Weekly Schedule
 
-        </section>
+    </h2>
 
+    <div class="weekly-chart-container">
+
+        <canvas id="weeklyScheduleChart"></canvas>
+
+    </div>
+
+</article>
+
+</section>
 
         <!-- ================= LOWER CONTENT ================= -->
 
@@ -245,160 +333,70 @@
 
                 </div>
 
+                <?php if (!empty($data['todayAppointments'])): ?>
 
-                <!-- ================= PATIENT 1 ================= -->
+    <?php foreach ($data['todayAppointments'] as $appointment): ?>
 
-                <div class="schedule-row">
+        <div class="schedule-row">
 
+            <div class="appointment-time">
+                <?= date(
+                    'h:i A',
+                    strtotime($appointment->appointment_time)
+                ) ?>
+            </div>
 
-                    <!-- Time -->
+            <div class="patient-info">
 
-                    <div class="appointment-time">
-                        09:00 AM
-                    </div>
+                <div class="patient-image">
+                    <?= strtolower($appointment->species) === 'cat' ? '🐈' : '🐕' ?>
+                </div>
 
+                <div>
 
-                    <!-- Patient -->
+                    <strong>
+                        <?= htmlspecialchars($appointment->pet_name) ?>
+                    </strong>
 
-                    <div class="patient-info">
-
-                        <div class="patient-image">
-                            🐕
-                        </div>
-
-                        <div>
-
-                            <strong>Luka</strong>
-
-                            <span>
-                                Owner: John D.
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Type -->
-
-                    <div class="appointment-type">
-
-                        General<br>
-                        Checkup
-
-                    </div>
-
-
-                    <!-- Action -->
-
-                    <div class="action-icon">
-                        ◉
-                    </div>
+                    <span>
+                        Owner:
+                        <?= htmlspecialchars(
+                            $appointment->owner_first_name . ' ' .
+                            $appointment->owner_last_name
+                        ) ?>
+                    </span>
 
                 </div>
 
+            </div>
 
-                <!-- ================= PATIENT 2 ================= -->
+            <div class="appointment-type">
 
-                <div class="schedule-row">
+                <?= htmlspecialchars(
+                    $appointment->service_name
+                    ?: $appointment->reason
+                    ?: 'General Checkup'
+                ) ?>
 
+            </div>
 
-                    <!-- Time -->
+            <div class="action-icon">
+                ◉
+            </div>
 
-                    <div class="appointment-time">
-                        10:30 AM
-                    </div>
+        </div>
 
+    <?php endforeach; ?>
 
-                    <!-- Patient -->
+<?php else: ?>
 
-                    <div class="patient-info">
+    <div class="schedule-row">
+        <p style="padding:20px;">
+            No appointments scheduled for today.
+        </p>
+    </div>
 
-                        <div class="patient-image">
-                            🐈
-                        </div>
-
-                        <div>
-
-                            <strong>Pepper</strong>
-
-                            <span>
-                                Owner: Sarah W.
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Type -->
-
-                    <div class="appointment-type">
-
-                        Vaccination
-
-                    </div>
-
-
-
-                    <!-- Action -->
-
-                    <div class="action-icon">
-                        ◉
-                    </div>
-
-                </div>
-
-
-                <!-- ================= PATIENT 3 ================= -->
-
-                <div class="schedule-row">
-
-
-                    <!-- Time -->
-
-                    <div class="appointment-time">
-                        11:45 AM
-                    </div>
-
-
-                    <!-- Patient -->
-
-                    <div class="patient-info">
-
-                        <div class="patient-image">
-                            🐕
-                        </div>
-
-                        <div>
-
-                            <strong>Max</strong>
-
-                            <span>
-                                Owner: Emily R.
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- Type -->
-
-                    <div class="appointment-type">
-
-                        Dental Cleaning
-
-                    </div>
-
-
-                    <!-- Action -->
-
-                    <div class="action-icon">
-                        ◉
-                    </div>
-
-                </div>
+<?php endif; ?>
 
 
             </div>
@@ -418,63 +416,62 @@
                         ◷ &nbsp;Up Next
                     </h2>
 
+                    <?php if (!empty($data['upNext'])): ?>
 
-                    <!-- Bella -->
+    <?php foreach ($data['upNext'] as $appointment): ?>
 
-                    <div class="up-next-item">
+        <div class="up-next-item">
 
-                        <div class="time-box">
+            <div class="time-box">
 
-                            <strong>1:00</strong>
+                <strong>
+                    <?= date(
+                        'h:i',
+                        strtotime($appointment->appointment_time)
+                    ) ?>
+                </strong>
 
-                            <span>PM</span>
+                <span>
+                    <?= date(
+                        'A',
+                        strtotime($appointment->appointment_time)
+                    ) ?>
+                </span>
 
-                        </div>
+            </div>
 
+            <div>
 
-                        <div>
+                <strong>
+                    <?= htmlspecialchars($appointment->pet_name) ?>
 
-                            <strong>
-                                Bella
-                                <small>(Persian Cat)</small>
-                            </strong>
+                    <small>
+                        (<?= htmlspecialchars($appointment->breed ?? $appointment->species) ?>)
+                    </small>
+                </strong>
 
-                            <span class="urgent">
-                                ● Urgent Care
-                            </span>
+                <span class="follow-up">
+                    ●
+                    <?= htmlspecialchars(
+                        $appointment->service_name
+                        ?: $appointment->reason
+                        ?: $appointment->status
+                    ) ?>
+                </span>
 
-                        </div>
+            </div>
 
-                    </div>
+        </div>
 
+    <?php endforeach; ?>
 
-                    <!-- Charlie -->
+<?php else: ?>
 
-                    <div class="up-next-item">
+    <p style="padding:15px;">
+        No upcoming appointments.
+    </p>
 
-                        <div class="time-box">
-
-                            <strong>2:15</strong>
-
-                            <span>PM</span>
-
-                        </div>
-
-
-                        <div>
-
-                            <strong>
-                                Charlie
-                                <small>(Beagle)</small>
-                            </strong>
-
-                            <span class="follow-up">
-                                ● Follow-up
-                            </span>
-
-                        </div>
-
-                    </div>
+<?php endif; ?>
 
 
                 </div>
@@ -489,63 +486,48 @@
                         ↶ &nbsp;Recent Records
                     </h2>
 
+                    <?php if (!empty($data['recentRecords'])): ?>
 
-                    <!-- Luna -->
+    <?php foreach ($data['recentRecords'] as $record): ?>
 
-                    <div class="record-item">
+        <div class="record-item">
 
-                        <div class="record-image">
-                            🐱
-                        </div>
+            <div class="record-image">
+                <?= strtolower($record->species) === 'cat' ? '🐱' : '🐶' ?>
+            </div>
 
+            <div>
 
-                        <div>
+                <strong>
+                    <?= htmlspecialchars($record->pet_name) ?>
+                </strong>
 
-                            <strong>
-                                Luna
-                            </strong>
+                <span>
+                    <?= htmlspecialchars($record->species) ?>
+                    ·
+                    <?= date(
+                        'M d, Y',
+                        strtotime($record->created_at)
+                    ) ?>
+                </span>
 
-                            <span>
-                                Feline · Updated 2h ago
-                            </span>
+            </div>
 
-                        </div>
+            <a href="<?= URLROOT ?>/index.php?url=vet/treatmentDetails/<?= (int)$record->record_id ?>">
+                □
+            </a>
 
+        </div>
 
-                        <button type="button">
-                            □
-                        </button>
+    <?php endforeach; ?>
 
-                    </div>
+<?php else: ?>
 
+    <p style="padding:15px;">
+        No recent medical records found.
+    </p>
 
-                    <!-- Buster -->
-
-                    <div class="record-item">
-
-                        <div class="record-image">
-                            🐶
-                        </div>
-
-
-                        <div>
-
-                            <strong>
-                                Buster
-                            </strong>
-
-                            <span>
-                                Canine · Updated 4h ago
-                            </span>
-
-                        </div>
-
-
-                        <button type="button">
-                            □
-                        </button>
-
-                    </div>
+<?php endif; ?>
 
 
                     <!-- View All -->
@@ -570,6 +552,16 @@
     </main>
 
 </div>
+
+<!-- Chart.js library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Pass weekly appointment data from PHP to JavaScript -->
+<script>
+    window.weeklyScheduleData = <?= json_encode(
+        $data['weeklyCounts'] ?? [0, 0, 0, 0, 0, 0, 0]
+    ) ?>;
+</script>
 <script src="<?php echo URLROOT; ?>/js/vet-dashboard.js"></script>
 </body>
 
