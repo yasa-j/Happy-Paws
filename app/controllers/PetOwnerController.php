@@ -7,6 +7,7 @@ class PetOwnerController extends Controller
     private $serviceModel;
     private $appointmentModel;
     private $vetScheduleModel;
+    private $healthRecordModel;
 
     public function __construct()
     {   // Check whether the user is logged in
@@ -23,18 +24,25 @@ class PetOwnerController extends Controller
         $this->appointmentModel = $this->model('Appointment');
         // Load the Veterinarian Schedule model
         $this->vetScheduleModel = $this->model('VetSchedule');
+        // Load the Health Record model
+        $this->healthRecordModel = $this->model('HealthRecord');
+        // Load the Notification model
+        $this->notificationModel = $this->model('Notification');
     }
+    
     /*
-     * Pet Owner Dashboard
-     */
-    public function dashboard(){
-        // Get the logged-in user's name from the session
+    * Pet Owner Dashboard
+    */
+
+    public function dashboard()
+    {
+        // Logged-in owner
+        $userId = (int) $_SESSION['user_id'];
         $userName = $_SESSION['user_name'] ?? 'Pet Owner';
 
-        // Get the current hour
-        $hour = date('H');
+        // Greeting based on current time
+        $hour = (int) date('H');
 
-        // Set greeting according to the time of day
         if ($hour >= 5 && $hour < 12) {
             $greeting = 'Good Morning,';
         } elseif ($hour >= 12 && $hour < 17) {
@@ -43,24 +51,384 @@ class PetOwnerController extends Controller
             $greeting = 'Good Evening,';
         }
 
+        /*
+        * 1. REGISTERED PETS
+        */
+
+        // Retrieve only this owner's pets
+        $pets = $this->petModel->getPetsByOwner($userId);
+
+        $petCount = count($pets);
+        $dogCount = 0;
+        $catCount = 0;
+
+        foreach ($pets as $pet) {
+            $species = strtolower(trim($pet->species ?? ''));
+
+            if ($species === 'dog') {
+                $dogCount++;
+            } elseif ($species === 'cat') {
+                $catCount++;
+            }
+        }
+
+        /*
+        * 2. UPCOMING APPOINTMENTS
+        */
+
+        // Existing model returns this owner's future,
+        // non-cancelled appointments in date/time order.
+        $allUpcomingAppointments =
+            $this->appointmentModel->getUpcomingAppointments($userId);
+
+        // Include today and the following six calendar days.
+        $today = date('Y-m-d');
+        $sevenDayEnd = date('Y-m-d', strtotime('+6 days'));
+
+        $upcomingAppointmentCount = 0;
+
+        // Prepare seven daily totals for the bar chart.
+        $appointmentDailyCounts = [];
+
+        for ($i = 0; $i < 7; $i++) {
+            $day = date('Y-m-d', strtotime("+$i days"));
+
+            $appointmentDailyCounts[$day] = [
+                'date' => $day,
+                'label' => date('D', strtotime($day)),
+                'count' => 0
+            ];
+        }
+
+        foreach ($allUpcomingAppointments as $appointment) {
+            $appointmentDate = $appointment->appointment_date;
+
+            if (
+                $appointmentDate >= $today &&
+                $appointmentDate <= $sevenDayEnd
+            ) {
+                $upcomingAppointmentCount++;
+
+                if (isset($appointmentDailyCounts[$appointmentDate])) {
+                    $appointmentDailyCounts[$appointmentDate]['count']++;
+                }
+            }
+        }
+
+        // Keep the existing variable used by the dashboard.
+        $upcomingAppointments = $upcomingAppointmentCount;
+
+        /*
+        * 3. VACCINATION ATTENTION
+        */
+
+        $vaccinationsDue = 0;
+        $overdueVaccinations = 0;
+        $vaccinationsDueSoon = 0;
+
+        $today = date('Y-m-d');
+        $vaccinationCutoff = date('Y-m-d', strtotime('+30 days'));
+
+        foreach ($pets as $pet) {
+            $petVaccinations = $this->healthRecordModel
+                ->getVaccinations($pet->pet_id, $userId);
+
+            foreach ($petVaccinations as $vaccination) {
+                // Ignore records without a due date.
+                if (empty($vaccination->next_due_date)) {
+                    continue;
+                }
+
+                $dueDate = $vaccination->next_due_date;
+
+                if ($dueDate < $today) {
+                    // Due date has already passed.
+                    $overdueVaccinations++;
+                } elseif ($dueDate <= $vaccinationCutoff) {
+                    // Due today or within the next 30 days.
+                    $vaccinationsDueSoon++;
+                }
+            }
+        }
+
+        // Total records requiring vaccination attention.
+        $vaccinationsDue =
+            $overdueVaccinations + $vaccinationsDueSoon;
+
+        /*
+        * 4. NOTIFICATIONS
+        */
+
+        // Count actual unread notifications in this owner's inbox.
+        $newNotifications =
+            $this->notificationModel->getUnreadCount($userId);
+
+        // Get this owner's non-archived notifications.
+        $ownerNotifications =
+            $this->notificationModel->getNotificationsByUser(
+                $userId,
+                false
+            );
+
+        // Count unread notifications by their actual category.
+        $notificationBreakdown = [];
+
+        foreach ($ownerNotifications as $notification) {
+            if ((int) $notification->is_read !== 0) {
+                continue;
+            }
+
+            $type = trim($notification->notification_type ?? '');
+
+            if ($type === '') {
+                $type = 'Other';
+            }
+
+            if (!isset($notificationBreakdown[$type])) {
+                $notificationBreakdown[$type] = 0;
+            }
+
+            $notificationBreakdown[$type]++;
+        }
+
+        /*
+        * SELECTED PET
+        */
+
+        $selectedPet = null;
+
+        // Only select a pet if it belongs to this owner.
+        $requestedPetId = isset($_GET['pet_id'])
+            ? (int) $_GET['pet_id']
+            : 0;
+
+        if (!empty($pets)) {
+            if ($requestedPetId > 0) {
+                foreach ($pets as $pet) {
+                    if ((int) $pet->pet_id === $requestedPetId) {
+                        $selectedPet = $pet;
+                        break;
+                    }
+                }
+            }
+
+            // Default to the first registered pet.
+            if ($selectedPet === null) {
+                $selectedPet = $pets[0];
+            }
+        }
+
+        /*
+        * SELECTED PET HEALTH INFORMATION
+        */
+
+        $petHealthSummary = null;
+        $vaccinations = [];
+        $medicalHistory = [];
+        $nextAppointment = null;
+
+        if ($selectedPet !== null) {
+            $selectedPetId = (int) $selectedPet->pet_id;
+
+            $petHealthSummary = $this->healthRecordModel
+                ->getPetHealthSummary($selectedPetId, $userId);
+
+            $vaccinations = $this->healthRecordModel
+                ->getVaccinations($selectedPetId, $userId);
+
+            $medicalHistory = $this->healthRecordModel
+                ->getMedicalHistory($selectedPetId, $userId);
+
+            $nextAppointment = $this->appointmentModel
+                ->getNextAppointmentForPet($selectedPetId, $userId);
+        }
+
+        /*
+        * SEND DATA TO DASHBOARD VIEW
+        */
+
         $data = [
             'activePage' => 'dashboard',
-
-            // Dynamic logged-in user's name
             'userName' => $userName,
-
-            // Dynamic greeting
             'greeting' => $greeting,
 
-            // Dashboard values for now
-            'petCount' => 2,
-            'upcomingAppointments' => 1,
-            'vaccinationsDue' => 1,
-            'newNotifications' => 3
+            // Summary card values
+            'petCount' => $petCount,
+            'dogCount' => $dogCount,
+            'catCount' => $catCount,
+
+            'upcomingAppointments' => $upcomingAppointments,
+            'appointmentDailyCounts' => $appointmentDailyCounts,
+
+            'vaccinationsDue' => $vaccinationsDue,
+            'overdueVaccinations' => $overdueVaccinations,
+            'vaccinationsDueSoon' => $vaccinationsDueSoon,
+
+            'newNotifications' => $newNotifications,
+            'notificationBreakdown' => $notificationBreakdown,
+
+            // Existing dashboard information
+            'pets' => $pets,
+            'selectedPet' => $selectedPet,
+            'petHealthSummary' => $petHealthSummary,
+            'vaccinations' => $vaccinations,
+            'medicalHistory' => $medicalHistory,
+            'nextAppointment' => $nextAppointment,
+            'allUpcomingAppointments' => $allUpcomingAppointments
         ];
 
         $this->view('petowner/dashboard', $data);
     }
+
+
+    /*
+    * Pet Owner Notifications
+    */
+    
+    public function notifications()
+    {
+        $userId = (int) $_SESSION['user_id'];
+        $userName = $_SESSION['user_name'] ?? 'Pet Owner';
+
+        $tab = $_GET['tab'] ?? 'inbox';
+
+        if (!in_array($tab, ['inbox', 'history'], true)) {
+            $tab = 'inbox';
+        }
+
+        $allowedTypes = [
+            'appointment',
+            'vaccination',
+            'reserved_product',
+            'clinic_notice'
+        ];
+
+        $type = $_GET['type'] ?? '';
+
+        if (!in_array($type, $allowedTypes, true)) {
+            $type = '';
+        }
+
+        $isArchived = ($tab === 'history');
+
+        // Mark all inbox notifications as read when the owner
+        // opens the Inbox. History does not affect unread status.
+        if (!$isArchived) {
+            $this->notificationModel->markAllAsRead($userId);
+        }
+
+        // Retrieve notifications after updating their read status.
+        $notifications = $this->notificationModel->getNotificationsByUser(
+            $userId,
+            $isArchived,
+            $type !== '' ? $type : null
+        );
+
+        // Get updated counts.
+        $unreadCount = $this->notificationModel->getUnreadCount($userId);
+
+        $historyCount = $this->notificationModel->getHistoryCount($userId);
+
+        $categoryCounts = [];
+
+        foreach ($allowedTypes as $notificationType) {
+            $categoryCounts[$notificationType] =
+                $this->notificationModel->getUnreadCountByType(
+                    $userId,
+                    $notificationType
+                );
+        }
+
+        $data = [
+            'activePage' => 'notifications',
+            'userName' => $userName,
+            'tab' => $tab,
+            'type' => $type,
+            'notifications' => $notifications,
+            'unreadCount' => $unreadCount,
+            'historyCount' => $historyCount,
+            'categoryCounts' => $categoryCounts
+        ];
+
+        $this->view('petowner/notifications', $data);
+    }
+
+
+    /*
+    * Mark one notification as read
+    */
+    public function markNotificationRead()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('petowner/notifications');
+            return;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $notificationId = filter_input(
+            INPUT_POST,
+            'notification_id',
+            FILTER_VALIDATE_INT
+        );
+
+        if ($notificationId && $notificationId > 0) {
+            $this->notificationModel->markAsRead(
+                $notificationId,
+                $userId
+            );
+        }
+
+        $this->redirect('petowner/notifications');
+    }
+
+    /*
+    * Mark all inbox notifications as read
+    */
+    public function markAllNotificationsRead()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('petowner/notifications');
+            return;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $this->notificationModel
+            ->markAllAsRead($userId);
+
+        $this->redirect('petowner/notifications');
+    }
+
+    /*
+    * Archive a notification
+    */
+    public function archiveNotification()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('petowner/notifications');
+            return;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $notificationId = filter_input(
+            INPUT_POST,
+            'notification_id',
+            FILTER_VALIDATE_INT
+        );
+
+        if ($notificationId && $notificationId > 0) {
+            $this->notificationModel->archiveNotification(
+                $notificationId,
+                $userId
+            );
+        }
+
+        $this->redirect('petowner/notifications');
+    }
+
+
 
 
     /*
@@ -285,7 +653,7 @@ class PetOwnerController extends Controller
         unset($_SESSION['registered_pet_id']);
 
         $data = [
-            'activePage' => 'pets',
+            'activePage' => 'register-pet',
 
             'petSuccess' => $petSuccess,
 
@@ -613,10 +981,50 @@ class PetOwnerController extends Controller
             );
 
 
+            
             if ($appointmentId) {
 
                 // Appointment successfully created
 
+                $notificationTitle = 'Appointment Confirmed';
+
+                // Check whether this notification already exists
+                $notificationExists = $this->notificationModel->notificationExists(
+                    $userId,
+                    'appointment',
+                    'appointment',
+                    $appointmentId,
+                    $notificationTitle
+                );
+
+                // Create a notification if one does not already exist
+                if (!$notificationExists) {
+
+                    $formattedDate = date(
+                        'F j, Y',
+                        strtotime($appointmentData['appointment_date'])
+                    );
+
+                    $formattedTime = date(
+                        'g:i A',
+                        strtotime($appointmentData['appointment_time'])
+                    );
+
+                    $this->notificationModel->createNotification([
+                        'user_id' => $userId,
+                        'notification_type' => 'appointment',
+                        'title' => $notificationTitle,
+                        'message' => 'Your appointment has been confirmed for '
+                            . $formattedDate . ' at ' . $formattedTime . '.',
+                        'related_type' => 'appointment',
+                        'related_id' => $appointmentId,
+                        'action_label' => 'View Appointment',
+                        'action_url' => URLROOT . '/petowner/upcomingAppointments',
+                        'priority' => 'normal'
+                    ]);
+                }
+
+                // Redirect after successful booking
                 echo "<script>
                     alert('Appointment booked successfully!');
                     window.location.href = '" . URLROOT . "/petowner/upcomingAppointments';
@@ -624,6 +1032,7 @@ class PetOwnerController extends Controller
 
                 exit;
             }
+
         }
 
 
@@ -659,6 +1068,37 @@ class PetOwnerController extends Controller
 
 
         $this->view('petowner/bookAppointment', $data);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Get Booked Slots (used by the Book Appointment page)
+    |--------------------------------------------------------------------------
+    | Returns the booked times for a vet on a date as JSON, e.g. ["09:00","10:30"]
+    */
+    public function getBookedSlots()
+    {
+        header('Content-Type: application/json');
+
+        $vetId = (int) ($_GET['vet_id'] ?? 0);
+        $date  = $_GET['date'] ?? '';
+
+        // Basic validation
+        if ($vetId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            echo json_encode([]);
+            exit;
+        }
+
+        $booked = $this->appointmentModel->getBookedTimesForVetDate($vetId, $date);
+
+        $times = [];
+
+        foreach ($booked as $row) {
+            $times[] = date('H:i', strtotime($row->appointment_time));
+        }
+
+        echo json_encode($times);
+        exit;
     }
 
     public function upcomingAppointments()
@@ -1043,61 +1483,44 @@ class PetOwnerController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    
     public function rescheduleAppointment()
     {
         // Make sure user is logged in
-
         if (!isset($_SESSION['user_id'])) {
             header('Location: ' . URLROOT . '/users/login');
             exit;
         }
 
-
         // Get logged-in user's ID
-
-        $userId = $_SESSION['user_id'];
-
+        $userId = (int) $_SESSION['user_id'];
 
         // Get submitted appointment details
-
         $appointmentId = $_POST['appointment_id'] ?? null;
-
         $newDate = $_POST['appointment_date'] ?? null;
-
         $newTime = $_POST['appointment_time'] ?? null;
 
-
         // Make sure all values were submitted
-
         if (!$appointmentId || !$newDate || !$newTime) {
-
             header('Location: ' . URLROOT . '/petowner/upcomingAppointments');
             exit;
         }
 
-
         // Load Appointment model
-
         $appointmentModel = $this->model('Appointment');
 
-
         // Make sure this appointment belongs to this user
-
         $appointment = $appointmentModel->getAppointmentById(
             $appointmentId,
             $userId
         );
 
-
         if (!$appointment) {
-
             header('Location: ' . URLROOT . '/petowner/upcomingAppointments');
             exit;
         }
 
-
         // Update appointment date and time
-
         $updated = $appointmentModel->rescheduleAppointment(
             $appointmentId,
             $userId,
@@ -1105,25 +1528,50 @@ class PetOwnerController extends Controller
             $newTime
         );
 
-
         if ($updated) {
 
-            // Success message
+            // Create a notification for the successful reschedule
+            $notificationTitle = 'Appointment Rescheduled';
 
+            $notificationExists = $this->notificationModel->notificationExists(
+                $userId,
+                'appointment',
+                'appointment',
+                $appointmentId,
+                $notificationTitle
+            );
+
+            if (!$notificationExists) {
+
+                $formattedDate = date('F j, Y', strtotime($newDate));
+                $formattedTime = date('g:i A', strtotime($newTime));
+
+                $this->notificationModel->createNotification([
+                    'user_id' => $userId,
+                    'notification_type' => 'appointment',
+                    'title' => $notificationTitle,
+                    'message' => 'Your appointment has been rescheduled to '
+                        . $formattedDate . ' at ' . $formattedTime . '.',
+                    'related_type' => 'appointment',
+                    'related_id' => $appointmentId,
+                    'action_label' => 'View Appointment',
+                    'action_url' => URLROOT . '/petowner/upcomingAppointments',
+                    'priority' => 'normal'
+                ]);
+            }
+
+            // Success message
             $_SESSION['success_message'] =
                 'Appointment rescheduled successfully.';
 
         } else {
 
             // Error message
-
             $_SESSION['error_message'] =
                 'Unable to reschedule the appointment.';
         }
 
-
         // Return to upcoming appointments
-
         header(
             'Location: ' .
             URLROOT .
@@ -1133,6 +1581,8 @@ class PetOwnerController extends Controller
         exit;
     }
 
+
+    
     public function cancelAppointment()
     {
         // Make sure the user is logged in
@@ -1141,62 +1591,75 @@ class PetOwnerController extends Controller
             exit;
         }
 
-        $userId = $_SESSION['user_id'];
+        $userId = (int) $_SESSION['user_id'];
 
         // Get appointment ID from the form
         $appointmentId = $_POST['appointment_id'] ?? null;
 
         if (!$appointmentId) {
 
-            $_SESSION['error_message'] =
-                'Invalid appointment.';
+            $_SESSION['error_message'] = 'Invalid appointment.';
 
             header(
-                'Location: ' .
-                URLROOT .
-                '/petowner/upcomingAppointments'
+                'Location: ' . URLROOT . '/petowner/upcomingAppointments'
             );
 
             exit;
         }
-
 
         // Load Appointment model
         $appointmentModel = $this->model('Appointment');
 
-
         // Make sure this appointment belongs to this user
-        $appointment =
-            $appointmentModel->getAppointmentById(
-                $appointmentId,
-                $userId
-            );
-
+        $appointment = $appointmentModel->getAppointmentById(
+            $appointmentId,
+            $userId
+        );
 
         if (!$appointment) {
 
-            $_SESSION['error_message'] =
-                'Appointment not found.';
+            $_SESSION['error_message'] = 'Appointment not found.';
 
             header(
-                'Location: ' .
-                URLROOT .
-                '/petowner/upcomingAppointments'
+                'Location: ' . URLROOT . '/petowner/upcomingAppointments'
             );
 
             exit;
         }
 
-
         // Cancel the appointment
-        $cancelled =
-            $appointmentModel->cancelAppointment(
-                $appointmentId,
-                $userId
-            );
-
+        $cancelled = $appointmentModel->cancelAppointment(
+            $appointmentId,
+            $userId
+        );
 
         if ($cancelled) {
+
+            // Create a cancellation notification
+            $notificationTitle = 'Appointment Cancelled';
+
+            $notificationExists = $this->notificationModel->notificationExists(
+                $userId,
+                'appointment',
+                'appointment',
+                $appointmentId,
+                $notificationTitle
+            );
+
+            if (!$notificationExists) {
+
+                $this->notificationModel->createNotification([
+                    'user_id' => $userId,
+                    'notification_type' => 'appointment',
+                    'title' => $notificationTitle,
+                    'message' => 'Your appointment has been cancelled successfully.',
+                    'related_type' => 'appointment',
+                    'related_id' => $appointmentId,
+                    'action_label' => 'View Appointments',
+                    'action_url' => URLROOT . '/petowner/upcomingAppointments',
+                    'priority' => 'normal'
+                ]);
+            }
 
             $_SESSION['success_message'] =
                 'Appointment cancelled successfully.';
@@ -1207,22 +1670,188 @@ class PetOwnerController extends Controller
                 'Unable to cancel the appointment.';
         }
 
-
         // Return to upcoming appointments
         header(
-            'Location: ' .
-            URLROOT .
-            '/petowner/upcomingAppointments'
+            'Location: ' . URLROOT . '/petowner/upcomingAppointments'
         );
 
         exit;
     }
 
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Appointment History
+    |--------------------------------------------------------------------------
+    |
+    | Loads appointment history and statistics for the logged-in owner.
+    |
+    */
     public function appointmentHistory()
     {
+        // Make sure the user is logged in.
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: ' . URLROOT . '/users/login');
+            exit;
+        }
+
+        // Get the logged-in owner's ID.
+        $userId = (int) $_SESSION['user_id'];
+
+        // Retrieve only this owner's historical appointments.
+        $dbAppointments =
+            $this->appointmentModel->getAppointmentHistory($userId);
+
+        // Retrieve this owner's appointment statistics.
+        $summary =
+            $this->appointmentModel->getAppointmentHistorySummary($userId);
+
+        // Prepare appointment data for the view.
+        $appointments = [];
+
+        foreach ($dbAppointments as $appointment) {
+
+            $appointmentDate = $appointment->appointment_date;
+
+            $duration = (int) (
+                $appointment->duration_minutes ?? 30
+            );
+
+            $startTimestamp = strtotime(
+                $appointmentDate . ' ' . $appointment->appointment_time
+            );
+
+            $endTimestamp = strtotime(
+                '+' . $duration . ' minutes',
+                $startTimestamp
+            );
+
+            // Calculate the pet's age at the appointment date.
+            $petAge = 'Age unavailable';
+
+            if (!empty($appointment->date_of_birth)) {
+
+                $birthDate = new DateTime(
+                    $appointment->date_of_birth
+                );
+
+                $visitDate = new DateTime(
+                    $appointmentDate
+                );
+
+                $age = $birthDate->diff($visitDate)->y;
+
+                $petAge = $age . ($age === 1 ? ' year' : ' years');
+            }
+
+            // Format the appointment reference.
+            $reference = 'APT-' . str_pad(
+                $appointment->appointment_id,
+                6,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $petName = $appointment->pet_name ?? 'Pet';
+            $vetName = trim($appointment->vet_name ?? '');
+            $serviceName = $appointment->service_name
+                ?? 'Veterinary Appointment';
+
+            $status = $appointment->status ?? 'Unknown';
+
+            // Build searchable text for the history page.
+            $searchText = implode(' ', [
+                $reference,
+                $petName,
+                $appointment->breed ?? '',
+                $appointment->species ?? '',
+                $vetName,
+                $serviceName,
+                $status
+            ]);
+
+            $appointments[] = [
+                'appointment_id' => (int) $appointment->appointment_id,
+                'id' => $reference,
+
+                'pet_id' => (int) $appointment->pet_id,
+                'pet_name' => $petName,
+                'species' => $appointment->species ?? 'Pet',
+                'breed' => $appointment->breed ?? '',
+                'pet_age' => $petAge,
+
+                'vet' => $vetName !== ''
+                    ? $vetName
+                    : 'Veterinarian',
+
+                'title' => $serviceName,
+
+                'description' => $appointment->service_description
+                    ?? ($appointment->reason ?? ''),
+
+                'date' => date('d', strtotime($appointmentDate)),
+                'month' => strtoupper(
+                    date('M', strtotime($appointmentDate))
+                ),
+                'year' => date('Y', strtotime($appointmentDate)),
+
+                'appointment_date' => $appointmentDate,
+
+                'time' => date('h:i A', $startTimestamp),
+                'end_time' => date('h:i A', $endTimestamp),
+
+                'duration' => $duration,
+                'status' => $status,
+
+                'search_text' => $searchText
+            ];
+        }
+
+        // Prepare summary values.
+        $totalAppointments = (int) (
+            $summary->total_appointments ?? 0
+        );
+
+        $completedAppointments = (int) (
+            $summary->completed_appointments ?? 0
+        );
+
+        $cancelledAppointments = (int) (
+            $summary->cancelled_appointments ?? 0
+        );
+
+        $completedRate = $totalAppointments > 0
+            ? round(
+                ($completedAppointments / $totalAppointments) * 100,
+                1
+            )
+            : 0;
+
+        $cancelledRate = $totalAppointments > 0
+            ? round(
+                ($cancelledAppointments / $totalAppointments) * 100,
+                1
+            )
+            : 0;
+
+        // Get the owner's pets for the filter dropdown.
+        $pets = $this->petModel->getPetsByOwner($userId);
+
         $data = [
-        'pageTitle' => 'Appointment History'
+            'pageTitle' => 'Appointment History',
+            'activePage' => 'appointments',
+            'activeSubPage' => 'history',
+
+            'appointments' => $appointments,
+            'pets' => $pets,
+
+            'totalAppointments' => $totalAppointments,
+            'completedAppointments' => $completedAppointments,
+            'cancelledAppointments' => $cancelledAppointments,
+
+            'completedRate' => $completedRate,
+            'cancelledRate' => $cancelledRate
         ];
 
         $this->view('petowner/appointment-history', $data);
@@ -1230,100 +1859,1009 @@ class PetOwnerController extends Controller
 
     public function healthRecords()
     {
-        // Sample pet information
-        // This will later come from the database.
-        $pet = [
-            'name' => 'Max',
-            'breed' => 'Golden Retriever',
-            'gender' => 'Male',
-            'age' => '3 years old',
-            'weight' => '31.4 kg',
-            'microchip' => '#985141002',
-            'status' => 'Active Care Plan',
-            'image' => URLROOT . '/public/images/max.jpg'
-        ];
+        // Make sure the user is logged in
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
 
-        // Sample medical history
-        $medicalHistory = [
-            [
-                'title' => 'General Health Checkup',
-                'category' => 'Routine Examination',
-                'date' => '12 September 2026',
-                'vet' => 'Dr. Sarah Fernando',
-                'specialization' => 'General Veterinarian',
-                'reason' => 'Annual routine health examination and wellness consultation.',
-                'diagnosis' => 'Excellent physical condition. Clear eyes, ears, and lungs. Heart rate normal (94 bpm). Coat healthy and lustrous.',
-                'treatment' => 'Flea & tick topical preventative administered during visit.',
-                'followup' => 'Follow-up: 12 months'
-            ],
+        $userId = $_SESSION['user_id'];
 
-            [
-                'title' => 'Sick Visit & Dietary Consultation',
-                'category' => 'Internal Medicine',
-                'date' => '20 June 2026',
-                'vet' => 'Dr. Nimal Silva',
-                'specialization' => 'Internal Medicine',
-                'reason' => 'Mild lethargy and loss of appetite for 2 days. Pet ate non-food debris during park walk.',
-                'diagnosis' => 'Mild acute gastroenteritis secondary to dietary indiscretion. No abdominal obstruction detected.',
-                'treatment' => 'Subcutaneous hydration fluids administered; prescribed prebiotic paste and Amoxicillin course.',
-                'followup' => 'Outcome: Fully Resolved'
-            ]
-        ];
+        /*
+        |--------------------------------------------------------------------------
+        | Get Owner's Pets
+        |--------------------------------------------------------------------------
+        */
 
-        // Sample vaccination records
-        $vaccinations = [
-            [
-                'name' => 'Rabies',
-                'date' => '12 October 2025',
-                'nextDue' => '12 October 2026',
-                'status' => 'Upcoming'
-            ],
-            [
-                'name' => 'DHPP',
-                'date' => '15 March 2026',
-                'nextDue' => '15 March 2027',
-                'status' => 'Active'
-            ],
-            [
-                'name' => 'Leptospirosis',
-                'date' => '15 March 2026',
-                'nextDue' => '15 March 2027',
-                'status' => 'Active'
-            ],
-            [
-                'name' => 'Bordetella',
-                'date' => '20 April 2026',
-                'nextDue' => '20 April 2027',
-                'status' => 'Active'
-            ]
-        ];
+        $pets = $this->petModel->getPetsByOwner($userId);
 
-        // Sample prescriptions
-        $prescriptions = [
-            [
-                'medicine' => 'Amoxicillin',
-                'dosage' => '250mg',
-                'date' => '20 June 2026',
-                'vet' => 'Dr. Nimal Silva',
-                'status' => 'Completed'
-            ],
-            [
-                'medicine' => 'Prebiotic Paste',
-                'dosage' => '5ml daily',
-                'date' => '20 June 2026',
-                'vet' => 'Dr. Nimal Silva',
-                'status' => 'Completed'
-            ]
-        ];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Select Pet
+        |--------------------------------------------------------------------------
+        |
+        | If a pet_id is provided in the URL, use it.
+        | Otherwise, show the owner's first registered pet.
+        |
+        */
+
+        $selectedPetId = isset($_GET['pet_id'])
+            ? (int)$_GET['pet_id']
+            : null;
+
+
+        if ($selectedPetId !== null) {
+
+            $selectedPet = $this->healthRecordModel
+                ->getPetHealthSummary($selectedPetId, $userId);
+
+            // Prevent access to another owner's pet
+            if (!$selectedPet) {
+                $selectedPetId = null;
+            }
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | If no valid pet was selected
+        |--------------------------------------------------------------------------
+        */
+
+        if ($selectedPetId === null && !empty($pets)) {
+
+            $selectedPetId = $pets[0]->pet_id;
+
+            $selectedPet = $this->healthRecordModel
+                ->getPetHealthSummary($selectedPetId, $userId);
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | No Pets
+        |--------------------------------------------------------------------------
+        */
+
+        if (!$selectedPet) {
+
+            $data = [
+                'activePage' => 'health-records',
+                'pets' => $pets,
+                'pet' => null,
+                'medicalHistory' => [],
+                'vaccinations' => [],
+                'prescriptions' => [],
+                'lastVisit' => null,
+                'vaccinationSummary' => null,
+                'nextVaccination' => null
+            ];
+
+            $this->view('petowner/health-records', $data);
+
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Get Real Health Records
+        |--------------------------------------------------------------------------
+        */
+
+        $medicalHistory = $this->healthRecordModel
+            ->getMedicalHistory($selectedPetId, $userId);
+
+        $vaccinations = $this->healthRecordModel
+            ->getVaccinations($selectedPetId, $userId);
+
+        $prescriptions = $this->healthRecordModel
+            ->getPrescriptions($selectedPetId, $userId);
+
+        $lastVisit = $this->healthRecordModel
+            ->getLastMedicalVisit($selectedPetId, $userId);
+
+        $vaccinationSummary = $this->healthRecordModel
+            ->getVaccinationSummary($selectedPetId, $userId);
+
+        $nextVaccination = $this->healthRecordModel
+            ->getNextVaccination($selectedPetId, $userId);
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Send Data To View
+        |--------------------------------------------------------------------------
+        */
 
         $data = [
             'activePage' => 'health-records',
-            'pet' => $pet,
+
+            'pets' => $pets,
+
+            'pet' => $selectedPet,
+
             'medicalHistory' => $medicalHistory,
+
             'vaccinations' => $vaccinations,
-            'prescriptions' => $prescriptions
+
+            'prescriptions' => $prescriptions,
+
+            'lastVisit' => $lastVisit,
+
+            'vaccinationSummary' => $vaccinationSummary,
+
+            'nextVaccination' => $nextVaccination
         ];
+
 
         $this->view('petowner/health-records', $data);
     }
+
+
+    /*
+    * Add these methods inside your existing PetownerController class.
+    * Do not create a second class with the same name.
+    */
+
+    public function store()
+    {
+    
+       
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+
+        $productModel = $this->model('Product');
+        $cartModel = $this->model('Cart');
+
+        $search = trim($_GET['search'] ?? '');
+        $categoryId = trim($_GET['category'] ?? '');
+        $sort = $_GET['sort'] ?? 'recommended';
+
+        if (
+            $categoryId !== '' &&
+            !ctype_digit($categoryId)
+        ) {
+            $categoryId = '';
+        }
+
+        $data = [
+            'products' => $productModel->getProducts(
+                $search,
+                $categoryId,
+                $sort
+            ),
+            'categories' => $productModel->getCategories(),
+            'search' => $search,
+            'selectedCategory' => $categoryId,
+            'sort' => $sort,
+            'cartCount' => $cartModel->getItemCount(
+                (int)$_SESSION['user_id']
+            ),
+            'message' => $_SESSION['product_store_message'] ?? '',
+            'activePage' => 'store'
+        ];
+
+        unset($_SESSION['product_store_message']);
+
+        $this->view('petowner/browse-products', $data);
+    }
+
+    public function addProductToCart()
+    {
+        
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/store');
+            exit;
+        }
+
+        $productId = filter_input(
+            INPUT_POST,
+            'product_id',
+            FILTER_VALIDATE_INT
+        );
+
+        $cartModel = $this->model('Cart');
+
+        $success = $productId && $productId > 0
+            ? $cartModel->addItem(
+                (int)$_SESSION['user_id'],
+                $productId,
+                1
+            )
+            : false;
+
+        $_SESSION['product_store_message'] = $success
+            ? 'Product added to your cart.'
+            : 'Unable to add this product. Please check its availability.';
+
+        header('Location: ' . URLROOT . '/petowner/store');
+        exit;
+    }
+
+    // Display the My Cart page.
+    public function cart()
+    {
+        $userId = (int)$_SESSION['user_id'];
+
+        $cartModel = $this->model('Cart');
+
+        $cartItems = $cartModel->getCartItems($userId);
+
+        $data = [
+            'title' => 'My Cart',
+            'activePage' => 'cart',
+            'cartItems' => $cartItems,
+            'cartCount' => $cartModel->getItemCount($userId)
+        ];
+
+        $this->view('petowner/my-cart', $data);
+    }
+
+
+    // Create one reservation containing all products in the cart.
+    public function reserveCart()
+    {
+        
+        // Make sure the user is a logged-in pet owner.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/cart');
+            exit;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+        
+
+        // Load the required models.
+        $cartModel = $this->model('Cart');
+        $reservationModel = $this->model('Reservation');
+
+        // Retrieve the owner's cart items.
+        $cartItems = $cartModel->getCartItems($userId);
+
+        // Check whether the cart contains products.
+        if (empty($cartItems)) {
+            $_SESSION['reservation_message'] =
+                'Your cart is empty. Please add products first.';
+
+            header('Location: ' . URLROOT . '/petowner/cart');
+            exit;
+        }
+
+        // Create one reservation for all cart items.
+        $reservationId = $reservationModel->createCartReservation(
+            $userId,
+            $cartItems
+        );
+
+        // Check whether the reservation was successful.
+        if ($reservationId !== false) {
+            //$_SESSION['reservation_debug'] = 'Reservation successful. Notification section reached.';
+
+            // Clear the cart after successful reservation.
+            $cartModel->clearCart($userId);
+
+            // Prepare the notification.
+            $notificationTitle = 'Product Reservation Confirmed';
+
+            // Prevent duplicate notifications.
+            $notificationExists =
+                $this->notificationModel->notificationExists(
+                    $userId,
+                    'reserved_product',
+                    'product_order',
+                    $reservationId,
+                    $notificationTitle
+                );
+
+            // Create the notification if it does not already exist.
+            if (!$notificationExists) {
+
+                $this->notificationModel->createNotification([
+                    'user_id' => $userId,
+                    'notification_type' => 'reserved_product',
+                    'title' => $notificationTitle,
+                    'message' => 'Your cart products have been reserved successfully. '
+                        . 'Please collect your reservation within 24 hours.',
+                    'related_type' => 'product_order',
+                    'related_id' => $reservationId,
+                    'action_label' => 'View Reservation',
+                    'action_url' => URLROOT . '/petowner/reserved',
+                    'priority' => 'normal'
+                ]);
+                //$_SESSION['reservation_debug'] .= ' Notification creation attempted.';
+            }
+
+            $_SESSION['reservation_message'] =
+                'Your cart products have been reserved successfully. '
+                . 'Please collect them within 24 hours.';
+
+            header('Location: ' . URLROOT . '/petowner/reserved');
+            exit;
+        }
+
+        // Reservation failed. Keep the cart items.
+        $_SESSION['reservation_message'] =
+            'Reservation failed. Please check product availability and stock, then try again.';
+
+        header('Location: ' . URLROOT . '/petowner/cart');
+        exit;
+    }
+
+
+
+    // Update a cart item's quantity.
+    public function updateCartQuantity()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('petowner/cart');
+            return;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+        $cartItemId = filter_input(
+            INPUT_POST,
+            'cart_item_id',
+            FILTER_VALIDATE_INT
+        );
+        $quantity = filter_input(
+            INPUT_POST,
+            'quantity',
+            FILTER_VALIDATE_INT
+        );
+
+        $cartModel = $this->model('Cart');
+
+        if (
+            $cartItemId && $cartItemId > 0 &&
+            $quantity && $quantity > 0
+        ) {
+            $success = $cartModel->updateQuantity(
+                $userId,
+                $cartItemId,
+                $quantity
+            );
+
+            $_SESSION['cart_message'] = $success
+                ? 'Cart quantity updated.'
+                : 'Unable to update quantity. Please check product availability and stock.';
+        } else {
+            $_SESSION['cart_message'] = 'Please enter a valid quantity.';
+        }
+
+        $this->redirect('petowner/cart');
+    }
+
+
+    // Remove a cart item.
+    public function removeCartItem()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('petowner/cart');
+            return;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+
+        $cartItemId = filter_input(
+            INPUT_POST,
+            'cart_item_id',
+            FILTER_VALIDATE_INT
+        );
+
+        $cartModel = $this->model('Cart');
+
+        if ($cartItemId && $cartItemId > 0) {
+            $success = $cartModel->removeItem(
+                $userId,
+                $cartItemId
+            );
+
+            $_SESSION['cart_message'] = $success
+                ? 'Product removed from your cart.'
+                : 'Unable to remove this product.';
+        }
+
+        $this->redirect('petowner/cart');
+    }
+
+
+    /*
+     * =========================================================
+     * RESERVED PRODUCTS
+     * =========================================================
+     */
+
+    // Display reservations belonging to the logged-in pet owner.
+    public function reserved()
+    {
+        if (
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        $userId = $_SESSION['user_id'];
+
+        $reservationModel = $this->model('Reservation');
+        $cartModel = $this->model('Cart');
+
+        // Expire old reservations and restore their stock.
+        $reservationModel->expireReservations();
+
+        $reservations = $reservationModel->getReservationsByUser($userId);
+        $summary = $reservationModel->getReservationSummary($userId);
+        $cartCount = $cartModel->getItemCount($userId);
+
+        $message = '';
+
+        if (isset($_SESSION['reservation_message'])) {
+            $message = $_SESSION['reservation_message'];
+            unset($_SESSION['reservation_message']);
+        }
+
+        $this->view('petowner/reserved-products', [
+            'activePage' => 'reserved',
+            'reservations' => $reservations,
+            'summary' => $summary,
+            'cartCount' => $cartCount,
+            'message' => $message
+        ]);
+    }
+
+    // Display completed purchases for the logged-in pet owner.
+    public function purchased()
+    {
+        if (
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+
+        $reservationModel = $this->model('Reservation');
+        $cartModel = $this->model('Cart');
+
+        $search = trim($_GET['search'] ?? '');
+        $period = $_GET['period'] ?? 'all';
+        $sort = $_GET['sort'] ?? 'newest';
+
+        // Accept only supported filter values.
+        $allowedPeriods = ['all', 'month', '3months', '6months', 'year'];
+        $allowedSorts = ['newest', 'oldest', 'total_high', 'total_low'];
+
+        if (!in_array($period, $allowedPeriods, true)) {
+            $period = 'all';
+        }
+
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'newest';
+        }
+
+        $purchases = $reservationModel->getPurchaseHistoryByUser(
+            $userId,
+            $search,
+            $period,
+            $sort
+        );
+
+        $summary = $reservationModel->getPurchaseHistorySummary($userId);
+        $cartCount = $cartModel->getItemCount($userId);
+
+        $this->view('petowner/purchase-history', [
+            'activePage' => 'purchased',
+            'purchases' => $purchases,
+            'summary' => $summary,
+            'cartCount' => $cartCount,
+            'search' => $search,
+            'period' => $period,
+            'sort' => $sort
+        ]);
+    }
+
+    // Create a reservation from the Browse Products page.
+    public function reserveProduct()
+    {
+        if (
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/store');
+            exit;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+        $productId = isset($_POST['product_id'])
+            ? (int)$_POST['product_id']
+            : 0;
+        $quantity = isset($_POST['quantity'])
+            ? (int)$_POST['quantity']
+            : 1;
+
+        if ($productId <= 0 || $quantity <= 0) {
+            $_SESSION['reservation_message'] =
+                'Please select a valid product and quantity.';
+            header('Location: ' . URLROOT . '/petowner/store');
+            exit;
+        }
+
+        $reservationModel = $this->model('Reservation');
+
+        $reservationId = $reservationModel->createReservation(
+            $userId,
+            $productId,
+            $quantity
+        );
+
+        if ($reservationId !== false) {
+
+            // Prepare the notification.
+            $notificationTitle = 'Product Reservation Confirmed';
+
+            // Check whether this notification already exists.
+            $notificationExists = $this->notificationModel->notificationExists(
+                $userId,
+                'reserved_product',
+                'product_order',
+                $reservationId,
+                $notificationTitle
+            );
+
+            // Create the notification if it does not already exist.
+            if (!$notificationExists) {
+
+                $this->notificationModel->createNotification([
+                    'user_id' => $userId,
+                    'notification_type' => 'reserved_product',
+                    'title' => $notificationTitle,
+                    'message' => 'Your product has been reserved successfully. '
+                        . 'Please collect it within 24 hours.',
+                    'related_type' => 'product_order',
+                    'related_id' => $reservationId,
+                    'action_label' => 'View Reservation',
+                    'action_url' => URLROOT . '/petowner/reserved',
+                    'priority' => 'normal'
+                ]);
+            }
+
+            $_SESSION['reservation_message'] =
+                'Your product has been reserved successfully. '
+                . 'Please collect it within 24 hours.';
+
+            header('Location: ' . URLROOT . '/petowner/reserved');
+            exit;
+        }
+
+        $_SESSION['reservation_message'] =
+            'Reservation failed. Please check the available stock and try again.';
+
+        header('Location: ' . URLROOT . '/petowner/store');
+        exit;
+    }
+
+    // Cancel an active reservation belonging to the logged-in owner.
+    public function cancelReservation()
+    {
+        if (
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/reserved');
+            exit;
+        }
+
+        $userId = (int)$_SESSION['user_id'];
+        $orderId = isset($_POST['order_id'])
+            ? (int)$_POST['order_id']
+            : 0;
+
+        if ($orderId <= 0) {
+            $_SESSION['reservation_message'] =
+                'Invalid reservation selected.';
+            header('Location: ' . URLROOT . '/petowner/reserved');
+            exit;
+        }
+
+        $reservationModel = $this->model('Reservation');
+
+        if ($reservationModel->cancelReservation($orderId, $userId)) {
+
+            // Prepare the cancellation notification.
+            $notificationTitle = 'Product Reservation Cancelled';
+
+            // Check whether this notification already exists.
+            $notificationExists = $this->notificationModel->notificationExists(
+                $userId,
+                'reserved_product',
+                'product_order',
+                $orderId,
+                $notificationTitle
+            );
+
+            // Create the notification if it does not already exist.
+            if (!$notificationExists) {
+
+                $this->notificationModel->createNotification([
+                    'user_id' => $userId,
+                    'notification_type' => 'reserved_product',
+                    'title' => $notificationTitle,
+                    'message' => 'Your product reservation has been cancelled successfully.',
+                    'related_type' => 'product_order',
+                    'related_id' => $orderId,
+                    'action_label' => 'View Reservations',
+                    'action_url' => URLROOT . '/petowner/reserved',
+                    'priority' => 'normal'
+                ]);
+            }
+
+            $_SESSION['reservation_message'] =
+                'Your reservation has been cancelled successfully.';
+
+        } else {
+            $_SESSION['reservation_message'] =
+                'This reservation cannot be cancelled. It may already be '
+                . 'cancelled, expired, collected, or unavailable.';
+        }
+
+        header('Location: ' . URLROOT . '/petowner/reserved');
+        exit;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | VET REVIEWS
+    |--------------------------------------------------------------------------
+    */
+
+
+    // Display the Vet Reviews page.
+    
+    // Display the Vet Reviews page.
+    public function vetReviews()
+    {
+        // Allow only logged-in Pet Owners.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        // Load the VetReview model.
+        $reviewModel = $this->model('VetReview');
+
+        // Get reviews from all pet owners.
+        $communityReviews = $reviewModel->getAllReviews();
+
+        // Get the logged-in owner's completed appointments
+        // that have not been reviewed yet.
+        $pendingReviews =
+            $reviewModel->getCompletedAppointmentsWithoutReviews(
+                $userId
+            );
+
+        // Get reviews submitted by the logged-in owner.
+        $myReviews = $reviewModel->getOwnerReviews($userId);
+
+        $data = [
+            'pageTitle' => 'Vet Reviews',
+            'activePage' => 'vetReviews',
+            'communityReviews' => $communityReviews,
+            'pendingReviews' => $pendingReviews,
+            'myReviews' => $myReviews
+        ];
+
+        $this->view('petowner/vet-reviews', $data);
+    }
+
+
+
+    // Submit a new review for a completed appointment.
+    public function submitVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $appointmentId = isset($_POST['appointment_id'])
+            ? (int) $_POST['appointment_id']
+            : 0;
+
+        $rating = isset($_POST['rating'])
+            ? (int) $_POST['rating']
+            : 0;
+
+        $reviewText = trim($_POST['review_text'] ?? '');
+
+        // Validate the appointment ID.
+        if ($appointmentId <= 0) {
+            $_SESSION['review_message'] =
+                'Please select a valid appointment.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the rating.
+        if ($rating < 1 || $rating > 5) {
+            $_SESSION['review_message'] =
+                'Please select a rating between 1 and 5 stars.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the written review.
+        if ($reviewText === '') {
+            $_SESSION['review_message'] =
+                'Please enter your review before submitting.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if (mb_strlen($reviewText) > 5000) {
+            $_SESSION['review_message'] =
+                'Your review cannot exceed 5000 characters.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        $result = $reviewModel->createReview(
+            $appointmentId,
+            $userId,
+            $rating,
+            $reviewText
+        );
+
+        if ($result) {
+            $_SESSION['review_message'] =
+                'Your review has been submitted successfully.';
+        } else {
+            $_SESSION['review_message'] =
+                'Unable to submit your review. Make sure the appointment '
+                . 'is completed and has not already been reviewed.';
+        }
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+
+    // Update an existing review belonging to the logged-in owner.
+    public function updateVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $reviewId = isset($_POST['review_id'])
+            ? (int) $_POST['review_id']
+            : 0;
+
+        $rating = isset($_POST['rating'])
+            ? (int) $_POST['rating']
+            : 0;
+
+        $reviewText = trim($_POST['review_text'] ?? '');
+
+        // Validate the review ID.
+        if ($reviewId <= 0) {
+            $_SESSION['review_message'] =
+                'Invalid review selected.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the rating.
+        if ($rating < 1 || $rating > 5) {
+            $_SESSION['review_message'] =
+                'Please select a rating between 1 and 5 stars.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        // Validate the written review.
+        if ($reviewText === '') {
+            $_SESSION['review_message'] =
+                'Please enter your review before saving.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if (mb_strlen($reviewText) > 5000) {
+            $_SESSION['review_message'] =
+                'Your review cannot exceed 5000 characters.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        // Check whether this review belongs to the logged-in owner.
+        $existingReview = $reviewModel->getReviewById(
+            $reviewId,
+            $userId
+        );
+
+        if (!$existingReview) {
+            $_SESSION['review_message'] =
+                'Review not found or you do not have permission to edit it.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $result = $reviewModel->updateReview(
+            $reviewId,
+            $userId,
+            $rating,
+            $reviewText
+        );
+
+        $_SESSION['review_message'] = $result
+            ? 'Your review has been updated successfully.'
+            : 'Unable to update your review. Please try again.';
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+
+    // Delete a review belonging to the logged-in owner.
+    public function deleteVetReview()
+    {
+        // Check Pet Owner access.
+        if (
+            !isset($_SESSION['user_id']) ||
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'pet_owner'
+        ) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        // Only allow POST requests.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $reviewId = isset($_POST['review_id'])
+            ? (int) $_POST['review_id']
+            : 0;
+
+        if ($reviewId <= 0) {
+            $_SESSION['review_message'] =
+                'Invalid review selected.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        $reviewModel = $this->model('VetReview');
+
+        // Verify that the review belongs to this owner.
+        $existingReview = $reviewModel->getReviewById(
+            $reviewId,
+            $userId
+        );
+
+        if (!$existingReview) {
+            $_SESSION['review_message'] =
+                'Review not found or you do not have permission to delete it.';
+            header('Location: ' . URLROOT . '/petowner/vetReviews');
+            exit;
+        }
+
+        if ($reviewModel->deleteReview($reviewId, $userId)) {
+            $_SESSION['review_message'] =
+                'Your review has been deleted successfully.';
+        } else {
+            $_SESSION['review_message'] =
+                'Unable to delete your review. Please try again.';
+        }
+
+        header('Location: ' . URLROOT . '/petowner/vetReviews');
+        exit;
+    }
+
+    /**
+     * Load Pet Owner views with shared notification data.
+     */
+    public function view($view, $data = [])
+    {
+        // Get the unread notification count for the logged-in owner.
+        if (isset($_SESSION['user_id']) && isset($this->notificationModel)) {
+
+            $userId = (int) $_SESSION['user_id'];
+
+            $data['unreadNotificationCount'] =
+                $this->notificationModel->getUnreadCount($userId);
+
+        } else {
+            $data['unreadNotificationCount'] = 0;
+        }
+
+        // Use the original Controller view method.
+        parent::view($view, $data);
+    }
+
+
 }

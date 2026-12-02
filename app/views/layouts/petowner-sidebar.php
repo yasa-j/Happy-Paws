@@ -201,9 +201,9 @@ $activePage = $activePage ?? '';
 
 
         <!-- ================= HEALTH RECORDS ================= -->
-
+        <!-- DEBUG: activePage = <?php echo htmlspecialchars((string)($activePage ?? 'NOT SET')); ?> -->
         <a href="<?php echo URLROOT; ?>/petowner/healthRecords"
-           class="sidebar-link
+           class="sidebar-link 
            <?php echo ($activePage == 'health-records') ? 'active' : ''; ?>">
 
             <span class="sidebar-icon">
@@ -231,7 +231,8 @@ $activePage = $activePage ?? '';
             $storeActive =
                 ($activePage == 'store' ||
                  $activePage == 'cart' ||
-                 $activePage == 'orders');
+                 $activePage == 'reserved' ||
+                 $activePage == 'purchased');
 
             ?>
 
@@ -271,17 +272,17 @@ $activePage = $activePage ?? '';
 
                 </a>
 
-                <a href="<?php echo URLROOT; ?>/petowner/cart"
-                   class="<?php echo ($activePage == 'cart') ? 'submenu-active' : ''; ?>">
+                <a href="<?php echo URLROOT; ?>/petowner/reserved"
+                   class="<?php echo ($activePage == 'reserved') ? 'submenu-active' : ''; ?>">
 
-                    My Cart
+                    Reserved Products
 
                 </a>
 
-                <a href="<?php echo URLROOT; ?>/petowner/orders"
-                   class="<?php echo ($activePage == 'orders') ? 'submenu-active' : ''; ?>">
+                <a href="<?php echo URLROOT; ?>/petowner/purchased"
+                   class="<?php echo ($activePage == 'purchased') ? 'submenu-active' : ''; ?>">
 
-                    My Orders
+                    Purchase History
 
                 </a>
 
@@ -306,6 +307,23 @@ $activePage = $activePage ?? '';
             <span>Notifications</span>
 
         </a>
+
+        <!-- Vet Reviews -->
+        <a href="<?php echo URLROOT; ?>/petowner/vetReviews"
+           class="sidebar-link
+           <?php echo ($activePage == 'vetReviews') ? 'active' : ''; ?>">
+
+            <span class="sidebar-icon">
+
+                <img src="<?php echo URLROOT; ?>/Assets/star.png"
+                    alt="Vet Reviews">
+
+            </span>
+
+            <span>Vet Reviews</span>
+
+        </a>
+        
 
 
         <!-- ================= PROFILE ================= -->

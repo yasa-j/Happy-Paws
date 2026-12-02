@@ -3,10 +3,11 @@
    ========================================= */
 
 .health-records-page {
-    margin-left: 250px;
+    margin-left: 230px;
     min-height: 100vh;
     background: #f7f9fb;
     color: #25334a;
+    font-family: Plus Jakarta Sans, Helvetica Neue, Helvetica, Arial, sans-serif;
 }
 
 
@@ -14,17 +15,7 @@
    TOP BAR
    ========================================= */
 
-.health-topbar {
-    height: 80px;
-    background: #ffffff;
-    border-bottom: 1px solid #e7ebef;
 
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 0 32px;
-}
 
 
 .health-search-main {
@@ -972,6 +963,28 @@
         grid-template-columns: 1fr;
     }
 
+}
+.pet-selector {
+    min-width: 275px;
+    height: 50px;
+
+    background: #ffffff;
+
+    border: none;
+    border-radius: 13px;
+
+    padding: 0 14px;
+
+    color: #27364d;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    box-shadow: 0 2px 9px rgba(38, 61, 77, 0.05);
+
+    outline: none;
 }
 
 

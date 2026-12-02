@@ -1,0 +1,699 @@
+
+/* =========================================================
+   HAPPY PAWS - VET REVIEWS PAGE
+   ========================================================= */
+
+.vet-reviews-main {
+    background: #f6f8fa;
+    min-height: 100vh;
+}
+
+.vet-reviews-content {
+    padding: 35px 38px 55px;
+    font-family: 'Inter', sans-serif;
+    color: #243047;
+}
+
+/* Breadcrumb */
+
+.vet-reviews-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #98a2b3;
+}
+
+.vet-reviews-breadcrumb .breadcrumb-current {
+    color: #006d67;
+}
+
+/* Page heading */
+
+.vet-reviews-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 35px;
+}
+
+.vet-reviews-heading h1 {
+    margin: 0 0 9px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #253249;
+}
+
+.vet-reviews-heading p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #7b8798;
+}
+
+/* Feedback message */
+
+.vet-reviews-message {
+    padding: 14px 18px;
+    margin-bottom: 25px;
+    border-radius: 9px;
+    background: #e8f5f2;
+    border: 1px solid #c6e6df;
+    color: #006d67;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Section headings */
+
+.vet-reviews-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.vet-reviews-section-header h2 {
+    margin: 0 0 7px;
+    color: #253249;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.vet-reviews-section-header p {
+    margin: 0;
+    color: #8993a2;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.vet-reviews-section-spacing {
+    margin-top: 48px;
+}
+
+.vet-reviews-count {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #e5f2f0;
+    color: #006d67;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Community and personal review cards */
+
+.vet-reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.vet-review-item {
+    padding: 23px 25px;
+    background: #ffffff;
+    border: 1px solid #e9edf1;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(37, 50, 73, 0.035);
+}
+
+.vet-review-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 17px;
+}
+
+.vet-review-item-pet {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.vet-review-small-pet-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #eaf5f3;
+    font-size: 20px;
+}
+
+.vet-review-item-pet h3 {
+    margin: 0 0 5px;
+    color: #253249;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vet-review-item-pet p {
+    margin: 0;
+    color: #929baa;
+    font-size: 12px;
+}
+
+.vet-review-date {
+    color: #98a2b3;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Review details */
+
+.vet-review-item-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 25px;
+    margin-bottom: 13px;
+    color: #8993a2;
+    font-size: 12px;
+}
+
+.vet-review-item-details strong {
+    color: #455268;
+    font-weight: 600;
+}
+
+/* Stars */
+
+.vet-review-displayed-stars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 12px;
+}
+
+.vet-review-displayed-stars span {
+    font-size: 19px;
+    line-height: 1;
+}
+
+.vet-review-displayed-stars .star-filled {
+    color: #f4b740;
+}
+
+.vet-review-displayed-stars .star-empty {
+    color: #dce1e7;
+}
+
+.vet-review-displayed-stars strong {
+    margin-left: 7px;
+    color: #455268;
+    font-size: 12px;
+}
+
+/* Review text */
+
+.vet-review-item-text {
+    margin: 0;
+    color: #596579;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* Clinic response */
+
+.vet-review-clinic-response {
+    margin-top: 20px;
+    padding: 17px 19px;
+    background: #f4f8f8;
+    border-left: 3px solid #006d67;
+    border-radius: 7px;
+}
+
+.vet-review-response-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 12px;
+}
+
+.vet-review-response-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #006d67;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.vet-review-response-heading h4 {
+    margin: 0 0 4px;
+    color: #253249;
+    font-size: 12px;
+}
+
+.vet-review-response-heading span:not(.vet-review-response-icon) {
+    color: #8993a2;
+    font-size: 10px;
+}
+
+.vet-review-clinic-response > p {
+    margin: 0;
+    color: #596579;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.vet-review-response-date {
+    display: block;
+    margin-top: 10px;
+    color: #9aa3af;
+    font-size: 10px;
+}
+
+.vet-review-no-response {
+    margin-top: 17px;
+    padding: 12px 15px;
+    background: #f8f9fb;
+    border-radius: 7px;
+}
+
+.vet-review-no-response p {
+    margin: 0;
+    color: #8993a2;
+    font-size: 11px;
+}
+
+/* Pending appointments grid */
+
+.vet-reviews-pending-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.vet-review-pending-card {
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e9edf1;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(37, 50, 73, 0.035);
+    min-width: 0;
+}
+
+.vet-review-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.vet-review-pet-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eaf5f3;
+    font-size: 21px;
+}
+
+.vet-review-completed-badge {
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #e8f5ef;
+    color: #25865a;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.vet-review-appointment-details h3 {
+    margin: 0 0 5px;
+    color: #253249;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.vet-review-service {
+    margin: 0 0 17px;
+    color: #8993a2;
+    font-size: 12px;
+}
+
+.vet-review-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f0f2f5;
+    font-size: 11px;
+}
+
+.vet-review-detail-row span {
+    color: #929baa;
+}
+
+.vet-review-detail-row strong {
+    color: #455268;
+    font-weight: 600;
+    text-align: right;
+}
+
+/* Review form */
+
+.vet-review-form-divider {
+    height: 1px;
+    margin: 20px 0;
+    background: #edf0f3;
+}
+
+.vet-review-form h4,
+.vet-review-edit-panel h4 {
+    margin: 0 0 6px;
+    color: #253249;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vet-review-form-description {
+    margin: 0 0 17px;
+    color: #929baa;
+    font-size: 11px;
+}
+
+.vet-review-input-label {
+    display: block;
+    margin: 16px 0 9px;
+    color: #455268;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Interactive star rating */
+
+.vet-review-star-input {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+    width: fit-content;
+}
+
+.vet-review-star-input input {
+    display: none;
+}
+
+.vet-review-star-input label {
+    color: #dce1e7;
+    font-size: 27px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.vet-review-star-input label:hover,
+.vet-review-star-input label:hover ~ label,
+.vet-review-star-input input:checked ~ label {
+    color: #f4b740;
+}
+
+/* Textarea */
+
+.vet-review-form textarea,
+.vet-review-edit-panel textarea {
+    display: block;
+    width: 100%;
+    min-height: 105px;
+    padding: 12px 13px;
+    border: 1px solid #e1e6ec;
+    border-radius: 8px;
+    outline: none;
+    resize: vertical;
+    background: #ffffff;
+    color: #455268;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    line-height: 1.6;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+
+.vet-review-form textarea:focus,
+.vet-review-edit-panel textarea:focus {
+    border-color: #006d67;
+    box-shadow: 0 0 0 3px rgba(0, 109, 103, 0.08);
+}
+
+.vet-review-form textarea::placeholder,
+.vet-review-edit-panel textarea::placeholder {
+    color: #b0b8c3;
+}
+
+/* Buttons */
+
+.vet-review-submit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 15px;
+    padding: 12px 17px;
+    border: none;
+    border-radius: 8px;
+    background: #006d67;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.vet-review-submit-button:hover {
+    background: #005650;
+    transform: translateY(-1px);
+}
+
+.vet-review-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.vet-review-item-actions form {
+    margin: 0;
+}
+
+.vet-review-edit-button,
+.vet-review-delete-button {
+    padding: 7px 11px;
+    border-radius: 7px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vet-review-edit-button {
+    border: 1px solid #cce5e1;
+    background: #f1f8f7;
+    color: #006d67;
+}
+
+.vet-review-edit-button:hover {
+    background: #e4f1ef;
+}
+
+.vet-review-delete-button {
+    border: 1px solid #f1d5d5;
+    background: #fff7f7;
+    color: #c65a5a;
+}
+
+.vet-review-delete-button:hover {
+    background: #fceaea;
+}
+
+/* Edit panel */
+
+.vet-review-edit-panel {
+    margin-top: 20px;
+    padding: 18px;
+    background: #f8fafb;
+    border: 1px solid #e9edf1;
+    border-radius: 9px;
+}
+
+.vet-review-edit-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.vet-review-edit-actions .vet-review-submit-button {
+    width: auto;
+    flex: 1;
+}
+
+.vet-review-cancel-button {
+    margin-top: 15px;
+    padding: 12px 18px;
+    border: 1px solid #dce1e7;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #596579;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Empty states */
+
+.vet-reviews-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 38px 20px;
+    background: #ffffff;
+    border: 1px dashed #dce3e9;
+    border-radius: 13px;
+    text-align: center;
+}
+
+.vet-reviews-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 49px;
+    height: 49px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: #eaf5f3;
+    color: #006d67;
+    font-size: 23px;
+}
+
+.vet-reviews-empty-state h3 {
+    margin: 0 0 7px;
+    color: #253249;
+    font-size: 15px;
+}
+
+.vet-reviews-empty-state p {
+    max-width: 390px;
+    margin: 0;
+    color: #929baa;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN
+   ========================================================= */
+
+@media (max-width: 1000px) {
+
+    .vet-reviews-content {
+        padding: 30px 25px 45px;
+    }
+
+    .vet-reviews-pending-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .vet-reviews-content {
+        padding: 25px 16px 40px;
+    }
+
+    .vet-reviews-heading h1 {
+        font-size: 23px;
+    }
+
+    .vet-reviews-heading p {
+        font-size: 12px;
+    }
+
+    .vet-reviews-section-header {
+        align-items: flex-start;
+    }
+
+    .vet-reviews-section-header h2 {
+        font-size: 17px;
+    }
+
+    .vet-reviews-section-header p {
+        font-size: 11px;
+    }
+
+    .vet-review-item {
+        padding: 17px;
+    }
+
+    .vet-review-item-header {
+        align-items: flex-start;
+    }
+
+    .vet-review-item-details {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .vet-review-date {
+        font-size: 10px;
+    }
+
+    .vet-review-item-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .vet-review-edit-button,
+    .vet-review-delete-button {
+        padding: 6px 8px;
+        font-size: 10px;
+    }
+
+    .vet-review-pending-card {
+        padding: 17px;
+    }
+
+}
+
+@media (max-width: 420px) {
+
+    .vet-review-item-header {
+        flex-direction: column;
+    }
+
+    .vet-review-item-actions {
+        justify-content: flex-start;
+    }
+
+    .vet-review-edit-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .vet-review-edit-actions .vet-review-submit-button {
+        width: 100%;
+    }
+
+    .vet-review-cancel-button {
+        width: 100%;
+        margin-top: 0;
+    }
+
+}

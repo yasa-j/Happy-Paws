@@ -1,3 +1,25 @@
+
+<?php
+
+$userName = $_SESSION['user_name'] ?? 'User';
+
+$nameParts = explode(' ', trim($userName));
+
+$initials = '';
+
+foreach ($nameParts as $part) {
+    if (!empty($part)) {
+        $initials .= strtoupper(substr($part, 0, 1));
+    }
+}
+
+$initials = substr($initials, 0, 2);
+
+$unreadNotificationCount = $unreadNotificationCount ?? 0;
+//echo '<!-- UNREAD COUNT: ' . (int)$unreadNotificationCount . ' -->'; 
+
+?>
+
 <!-- Pet Owner Topbar -->
 
 <header class="dashboard-topbar">
@@ -5,7 +27,7 @@
     <!-- Search -->
     <div class="dashboard-search">
 
-        <img src="<?php echo URLROOT; ?>/Assets/search.png"
+        <img src="<?php echo URLROOT; ?>/Assets/magnifying-glass.png"
              alt="Search"
              class="search-icon">
 
@@ -14,19 +36,23 @@
 
     </div>
 
-
     <!-- Top Right Icons -->
     <div class="topbar-actions">
 
         <!-- Notifications -->
         <a href="<?php echo URLROOT; ?>/petowner/notifications"
-           class="topbar-icon">
+           class="topbar-icon notification-link"
+           aria-label="Notifications">
 
             <img src="<?php echo URLROOT; ?>/Assets/notification.png"
                  alt="Notifications">
 
-        </a>
+            <?php if ($unreadNotificationCount > 0): ?>
+                <span class="notification-dot"
+                      aria-hidden="true"></span>
+            <?php endif; ?>
 
+        </a>
 
         <!-- Cart -->
         <a href="<?php echo URLROOT; ?>/petowner/cart"
@@ -37,19 +63,15 @@
 
         </a>
 
-
         <!-- User -->
-        <div class="topbar-user">
+        <a href="<?php echo URLROOT; ?>/petowner/profile"
+           class="topbar-user">
 
             <div class="user-avatar">
-                J
+                <?php echo htmlspecialchars($initials); ?>
             </div>
 
-            <span class="user-arrow">
-                ▾
-            </span>
-
-        </div>
+        </a>
 
     </div>
 

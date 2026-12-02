@@ -414,7 +414,9 @@
                                                 type="radio"
                                                 name="vet_id"
                                                 value="<?php echo $vet->user_id; ?>"
-                                                <?php echo $isActive ? 'required' : ''; ?>>
+                                                <?php echo $isActive ? 'required' : ''; ?>
+                                                <?php echo !$isActive ? 'disabled' : ''; ?>
+                                            >
 
 
                                             <!-- AVATAR -->
@@ -926,7 +928,9 @@
 
 </div>
 
-
+<script>
+    const URLROOT = "<?php echo URLROOT; ?>";
+</script>
 
 <script src="<?php echo URLROOT; ?>/js/petowner.js"></script>
 
