@@ -1076,6 +1076,8 @@ class PetOwnerController extends Controller
     |--------------------------------------------------------------------------
     | Returns the booked times for a vet on a date as JSON, e.g. ["09:00","10:30"]
     */
+    
+    
     public function getBookedSlots()
     {
         header('Content-Type: application/json');
@@ -1083,23 +1085,117 @@ class PetOwnerController extends Controller
         $vetId = (int) ($_GET['vet_id'] ?? 0);
         $date  = $_GET['date'] ?? '';
 
-        // Basic validation
-        if ($vetId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        // Validate veterinarian ID and date.
+        if (
+            $vetId <= 0 ||
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+        ) {
             echo json_encode([]);
             exit;
         }
 
-        $booked = $this->appointmentModel->getBookedTimesForVetDate($vetId, $date);
+        // Get existing booked appointments.
+        $booked = $this->appointmentModel->getBookedTimesForVetDate(
+            $vetId,
+            $date
+        );
+
+        // Get veterinarian unavailable periods.
+        $unavailability = $this->vetScheduleModel->getUnavailabilityByVetAndDate(
+            $vetId,
+            $date
+        );
 
         $times = [];
 
+        // Add existing booked appointment times.
         foreach ($booked as $row) {
-            $times[] = date('H:i', strtotime($row->appointment_time));
+
+            $times[] = date(
+                'H:i',
+                strtotime($row->appointment_time)
+            );
+
         }
+
+        // Check each unavailable period.
+        foreach ($unavailability as $period) {
+
+            // Both NULL values mean the vet is unavailable all day.
+            if (
+                $period->start_time === null &&
+                $period->end_time === null
+            ) {
+                echo json_encode(['FULL_DAY_UNAVAILABLE']);
+                exit;
+            }
+
+            // Convert unavailable times into timestamps.
+            $unavailableStart = strtotime($period->start_time);
+            $unavailableEnd = strtotime($period->end_time);
+
+            // Clinic working periods.
+            $dayOfWeek = (int) date('w', strtotime($date));
+
+            $workingPeriods = [];
+
+            // Monday to Friday.
+            if ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
+
+                $workingPeriods = [
+                    ['09:00:00', '13:00:00'],
+                    ['14:00:00', '17:00:00']
+                ];
+
+            }
+            // Saturday.
+            elseif ($dayOfWeek === 6) {
+
+                $workingPeriods = [
+                    ['09:00:00', '13:00:00']
+                ];
+
+            }
+
+            // Generate 30-minute slots.
+            foreach ($workingPeriods as $workingPeriod) {
+
+                $periodStart = strtotime($workingPeriod[0]);
+                $periodEnd = strtotime($workingPeriod[1]);
+
+                for (
+                    $slotStart = $periodStart;
+                    $slotStart < $periodEnd;
+                    $slotStart += 30 * 60
+                ) {
+
+                    $slotEnd = $slotStart + (30 * 60);
+
+                    // Check whether the appointment overlaps
+                    // the veterinarian's unavailable period.
+                    if (
+                        $slotStart < $unavailableEnd &&
+                        $slotEnd > $unavailableStart
+                    ) {
+
+                        $times[] = date('H:i', $slotStart);
+
+                    }
+
+                }
+
+            }
+
+        }
+
+        // Remove duplicate times.
+        $times = array_values(array_unique($times));
 
         echo json_encode($times);
         exit;
     }
+
+
 
     public function upcomingAppointments()
     {
