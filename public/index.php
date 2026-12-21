@@ -8,6 +8,9 @@ session_start();
 // Load Config file
 require_once '../config/config.php';
 
+// Load PayHere configuration
+
+
 // Autoload Core Libraries (Database, Controller, Router)
 spl_autoload_register(function ($className) {
     $file = APPROOT . '/core/' . $className . '.php';

@@ -150,12 +150,19 @@ class User
     public function getUserById($userId)
     {
         $this->db->query(
-            "SELECT user_id, first_name, last_name, email, phone_number
+            "SELECT
+                user_id,
+                first_name,
+                last_name,
+                email,
+                phone_number,
+                address
             FROM users
             WHERE user_id = :user_id"
         );
 
         $this->db->bind(':user_id', $userId);
+
         return $this->db->single();
     }
 

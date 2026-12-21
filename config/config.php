@@ -37,3 +37,5 @@ define('URLROOT', 'http://localhost/Happy-Paws');
 
 // Global clinic brand name
 define('SITENAME', 'Happy Paws - Pet Care & Veterinary Clinic');
+
+require_once __DIR__ . '/payhere.php';

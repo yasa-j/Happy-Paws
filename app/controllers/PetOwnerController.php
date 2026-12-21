@@ -8,6 +8,7 @@ class PetOwnerController extends Controller
     private $appointmentModel;
     private $vetScheduleModel;
     private $healthRecordModel;
+    private $paymentModel;
 
     public function __construct()
     {   // Check whether the user is logged in
@@ -28,6 +29,8 @@ class PetOwnerController extends Controller
         $this->healthRecordModel = $this->model('HealthRecord');
         // Load the Notification model
         $this->notificationModel = $this->model('Notification');
+        // Load the Payment model
+        $this->paymentModel = $this->model('Payment');
     }
     
     /*
@@ -910,7 +913,7 @@ class PetOwnerController extends Controller
                 'appointment_date' => trim($_POST['appointment_date'] ?? ''),
                 'appointment_time' => trim($_POST['appointment_time'] ?? ''),
                 'reason' => trim($_POST['reason'] ?? ''),
-                'status' => 'Confirmed'
+                'status' => 'Pending'
             ];
 
 
@@ -972,65 +975,72 @@ class PetOwnerController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Create Appointment
+            | Create Appointment and Booking Payment
             |--------------------------------------------------------------------------
             */
 
-            $appointmentId = $this->appointmentModel->createAppointment(
-                $appointmentData
-            );
+            try {
 
+                // Start database transaction
+                $this->appointmentModel->beginTransaction();
 
-            
-            if ($appointmentId) {
-
-                // Appointment successfully created
-
-                $notificationTitle = 'Appointment Confirmed';
-
-                // Check whether this notification already exists
-                $notificationExists = $this->notificationModel->notificationExists(
-                    $userId,
-                    'appointment',
-                    'appointment',
-                    $appointmentId,
-                    $notificationTitle
+                // Create appointment with Pending status
+                $appointmentId = $this->appointmentModel->createAppointment(
+                    $appointmentData
                 );
 
-                // Create a notification if one does not already exist
-                if (!$notificationExists) {
-
-                    $formattedDate = date(
-                        'F j, Y',
-                        strtotime($appointmentData['appointment_date'])
-                    );
-
-                    $formattedTime = date(
-                        'g:i A',
-                        strtotime($appointmentData['appointment_time'])
-                    );
-
-                    $this->notificationModel->createNotification([
-                        'user_id' => $userId,
-                        'notification_type' => 'appointment',
-                        'title' => $notificationTitle,
-                        'message' => 'Your appointment has been confirmed for '
-                            . $formattedDate . ' at ' . $formattedTime . '.',
-                        'related_type' => 'appointment',
-                        'related_id' => $appointmentId,
-                        'action_label' => 'View Appointment',
-                        'action_url' => URLROOT . '/petowner/upcomingAppointments',
-                        'priority' => 'normal'
-                    ]);
+                if (!$appointmentId) {
+                    throw new Exception('Unable to create appointment.');
                 }
 
-                // Redirect after successful booking
-                echo "<script>
-                    alert('Appointment booked successfully!');
-                    window.location.href = '" . URLROOT . "/petowner/upcomingAppointments';
-                </script>";
+                // Get booking fee settings
+                $bookingFeeSettings = $this->paymentModel->getBookingFeeSettings();
 
+                if (!$bookingFeeSettings) {
+                    throw new Exception('Booking fee settings could not be loaded.');
+                }
+
+                // Format booking fee
+                $bookingFee = number_format(
+                    (float) $bookingFeeSettings->setting_value,
+                    2,
+                    '.',
+                    ''
+                );
+
+                // Generate unique PayHere order ID
+                $orderId = 'HPB-' . $appointmentId . '-' . bin2hex(random_bytes(8));
+
+                // Create pending booking payment
+                $paymentId = $this->paymentModel->createBookingFeePayment(
+                    $appointmentId,
+                    $bookingFee,
+                    $orderId
+                );
+
+                if (!$paymentId) {
+                    throw new Exception('Unable to create booking payment.');
+                }
+
+                // Commit both database records
+                $this->appointmentModel->commit();
+
+                // Store order ID in session
+                $_SESSION['pending_payment_order'] = $orderId;
+
+                // Redirect to PayHere checkout
+                header('Location: ' . URLROOT . '/payment/paymentCheckout');
                 exit;
+
+            } catch (Throwable $e) {
+
+                // Roll back database changes if an error occurs
+                $this->appointmentModel->rollBack();
+
+                // Log error for debugging
+                error_log('Appointment booking error: ' . $e->getMessage());
+
+                die('Unable to process your appointment booking. Please try again.');
             }
 
         }
