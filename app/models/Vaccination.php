@@ -83,6 +83,7 @@ public function getCatalogVaccineById($vaccineId)
         "INSERT INTO vaccinations
         (
             pet_id,
+            appointment_id,
             vaccine_id,
             dose_number,
             vet_id,
@@ -98,6 +99,7 @@ public function getCatalogVaccineById($vaccineId)
         VALUES
         (
             :pet_id,
+            :appointment_id,
             :vaccine_id,
             :dose_number,
             :vet_id,
@@ -113,6 +115,13 @@ public function getCatalogVaccineById($vaccineId)
     );
 
     $this->db->bind(':pet_id', $data['pet_id']);
+
+    $this->db->bind(
+    ':appointment_id',
+    !empty($data['appointment_id'])
+        ? $data['appointment_id']
+        : null
+);
 
     $this->db->bind(':vaccine_id', $data['vaccine_id']);
 

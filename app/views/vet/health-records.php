@@ -243,13 +243,12 @@
                 </div>
 
                 <!-- Details button -->
-                <a
-                    href="<?php echo URLROOT; ?>/index.php?url=vet/healthRecordDetails/<?php echo $appointment->pet_id; ?>"
-                    class="view-details-button"
-                >
-                    View More Details
-                </a>
-
+<a
+    href="<?php echo URLROOT; ?>/index.php?url=vet/healthRecordDetails/<?php echo $appointment->pet_id; ?>/<?php echo $appointment->appointment_id; ?>"
+    class="view-details-button"
+>
+    View More Details
+</a>
             </div>
 
         <?php endforeach; ?>

@@ -876,4 +876,44 @@ public function getDashboardWeeklyCounts($vetId)
     return $this->db->resultSet();
 }
 
+// Mark appointment as completed after vet finishes consultation
+public function markAsCompleted($appointmentId, $vetId, $petId)
+{
+    $this->db->query("
+        UPDATE appointments
+        SET status = 'Completed'
+        WHERE appointment_id = :appointment_id
+        AND vet_id = :vet_id
+        AND pet_id = :pet_id
+        AND status = 'In Progress'
+    ");
+
+    $this->db->bind(':appointment_id', $appointmentId);
+    $this->db->bind(':vet_id', $vetId);
+    $this->db->bind(':pet_id', $petId);
+
+    return $this->db->execute();
+}
+
+// Get In Progress appointments for a particular pet and vet
+public function getInProgressAppointmentsForPet($petId, $vetId)
+{
+    $this->db->query("
+        SELECT
+            appointment_id,
+            appointment_date,
+            appointment_time
+        FROM appointments
+        WHERE pet_id = :pet_id
+        AND vet_id = :vet_id
+        AND status = 'In Progress'
+        ORDER BY appointment_date DESC, appointment_time DESC
+    ");
+
+    $this->db->bind(':pet_id', $petId);
+    $this->db->bind(':vet_id', $vetId);
+
+    return $this->db->resultSet();
+}
+
 }

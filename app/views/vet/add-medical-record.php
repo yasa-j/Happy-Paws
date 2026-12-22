@@ -116,6 +116,11 @@ $ownerName = $pet['owner'] ?? 'Owner information unavailable';
                        name="pet_id"
                        value="<?= $petId ?>">
 
+                <input type="hidden"
+       name="appointment_id"
+       value="<?= (int)($data['appointment_id'] ?? 0) ?>">       
+
+
                 <div class="form-section-heading">
 
                     <div class="section-icon">🩺</div>
@@ -180,18 +185,7 @@ $ownerName = $pet['owner'] ?? 'Owner information unavailable';
                                   placeholder="Describe the treatment or procedure performed..."
                                   required></textarea>
 
-                    </div>
-
-                    <div class="form-group">
-    <label for="status">Status <span class="required">*</span></label>
-
-    <select id="status" name="status" required>
-        <option value="Ongoing">Ongoing</option>
-        <option value="Completed">Completed</option>
-    </select>
-</div>
-
-
+                    
                     <!-- Medicine Information -->
 <div class="form-group full-width">
     <h3>Medicine Information</h3>

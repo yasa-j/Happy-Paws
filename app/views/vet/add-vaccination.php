@@ -210,6 +210,9 @@ $pet = $data['pet'] ?? [
                         name="pet_id"
                         value="<?php echo htmlspecialchars($pet['id']); ?>"
                     >
+                    <input type="hidden"
+       name="appointment_id"
+       value="<?= (int)($data['appointment_id'] ?? 0) ?>">
 
 
 

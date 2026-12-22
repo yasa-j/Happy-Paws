@@ -1,6 +1,7 @@
 <?php
 $pet = $data['pet'] ?? [];
 $petId = (int)($pet['id'] ?? 0);
+$appointmentId = (int)($data['appointment_id'] ?? 0);
 $vaccinations = $data['vaccinations'] ?? [];
 $allergies = $data['allergies'] ?? [];
 
@@ -117,13 +118,6 @@ $petEmoji = $species === 'dog'
 
                 </div>
 
-                <button type="button"
-                        class="edit-pet-button"
-                        id="edit-pet-button"
-                        aria-label="View pet information"
-                        title="Pet information">
-                </button>
-
             </section>
 
 
@@ -198,14 +192,14 @@ $petEmoji = $species === 'dog'
                             </div>
 
                             <a
-                                href="<?= URLROOT ?>/index.php?url=vet/addMedicalRecord/<?= $petId ?>"
-                                class="add-record-button">
+    href="<?= URLROOT ?>/index.php?url=vet/addMedicalRecord/<?= $petId ?>/<?= $appointmentId ?>"
+    class="add-record-button">
 
-                                <span class="add-icon">+</span>
+    <span class="add-icon">+</span>
 
-                                Add Record
+    Add Record
 
-                            </a>
+</a>
 
                         </div>
 
@@ -383,12 +377,10 @@ $petEmoji = $species === 'dog'
                                 </div>
 
                                 <a
-                                    class="add-record-button"
-                                    href="<?= URLROOT ?>/index.php?url=vet/addVaccination/<?= $petId ?>">
-
-                                    ＋ Add Record
-
-                                </a>
+    class="add-record-button"
+    href="<?= URLROOT ?>/index.php?url=vet/addVaccination/<?= $petId ?>/<?= $appointmentId ?>">
+    ＋ Add Record
+</a>
 
                             </div>
 

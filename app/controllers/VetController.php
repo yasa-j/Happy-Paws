@@ -389,9 +389,10 @@ public function saveUnavailability()
     |--------------------------------------------------------------------------
     */
 
- public function healthRecordDetails($petId)
+ public function healthRecordDetails($petId, $appointmentId = null)
 {
     $petId = (int)$petId;
+    $appointmentId = (int)($appointmentId ?? 0);
 
     // Retrieve pet information
     $pet = $this->petModel->getPetByIdForVet($petId);
@@ -793,6 +794,7 @@ foreach ($latestCompleted as $record) {
         ],
 
         'medicines' => $medicines,
+        'appointment_id' => $appointmentId,
 
         'medicalRecords' => $medicalRecords
     ];
@@ -810,9 +812,10 @@ foreach ($latestCompleted as $record) {
     |--------------------------------------------------------------------------
     */
 
-   public function addVaccination($petId = null)
+   public function addVaccination($petId = null, $appointmentId = null)
 {
     $petId = (int)$petId;
+    $appointmentId = (int)($appointmentId ?? 0);
 
     if ($petId <= 0) {
         die('Invalid pet ID.');
@@ -861,6 +864,7 @@ foreach ($latestCompleted as $record) {
 
     $data = [
         'title' => 'Add Vaccination Record',
+        'appointment_id' => $appointmentId,
 
         'pet' => [
             'id' => $pet->pet_id,
@@ -914,6 +918,7 @@ foreach ($latestCompleted as $record) {
     $petId = (int)($_POST['pet_id'] ?? 0);
 
     $vetId = (int)$_SESSION['staff_user_id'];
+    $appointmentId = (int)($_POST['appointment_id'] ?? 0);
 
     $pet = $this->petModel->getPetByIdForVet($petId);
 
@@ -1170,6 +1175,7 @@ if ($currentSchedule) {
     $vaccinationData = [
 
         'pet_id' => $petId,
+        'appointment_id' => $appointmentId,
 
         'vaccine_id' => $vaccineId > 0 ? $vaccineId : null,
 
@@ -1201,13 +1207,20 @@ if ($currentSchedule) {
     if (!$vaccinationId) {
         die('Failed to save vaccination.');
     }
+    if ($appointmentId > 0) {
+    $this->appointmentModel->markAsCompleted(
+        $appointmentId,
+        $vetId,
+        $petId
+    );
+}
 
     // Return to vaccination history
-    header(
+   header(
     'Location: ' .
     URLROOT .
     '/index.php?url=vet/healthRecordDetails/' .
-    $petId .
+    $petId . '/' . $appointmentId .
     '&show_vaccinations=1'
 );
 
@@ -1670,7 +1683,7 @@ public function updateProfile()
 
     exit;
 }
-public function addMedicalRecord($petId = null)
+public function addMedicalRecord($petId = null, $appointmentId = null)
 {
     if (
         empty($_SESSION['staff_logged_in']) ||
@@ -1682,6 +1695,7 @@ public function addMedicalRecord($petId = null)
     }
 
     $petId = (int)$petId;
+    $appointmentId = (int)($appointmentId ?? 0);
 
     if ($petId <= 0) {
         die('Invalid pet ID.');
@@ -1695,21 +1709,27 @@ public function addMedicalRecord($petId = null)
         die('Pet not found.');
     }
 
-    $data = [
-        'title' => 'Add Medical Record',
+    $vetId = (int)$_SESSION['staff_user_id'];
 
-        'pet' => [
-            'id' => $pet->pet_id,
-            'name' => $pet->name,
-            'type' => $pet->species ?? '',
-            'breed' => $pet->breed ?? '',
-            'owner' => $pet->owner_name ?? ''
-        ],
+// Get this vet's In Progress appointments for this pet
+$appointments = $this->appointmentModel
+    ->getInProgressAppointmentsForPet($petId, $vetId);
 
-        'appointments' => [],
-        'error' => ''
-    ];
+$data = [
+    'title' => 'Add Medical Record',
 
+    'pet' => [
+        'id' => $pet->pet_id,
+        'name' => $pet->name,
+        'type' => $pet->species ?? '',
+        'breed' => $pet->breed ?? '',
+        'owner' => $pet->owner_name ?? ''
+    ],
+    'appointment_id' => $appointmentId,
+
+    'appointments' => $appointments,
+    'error' => ''
+];
     $this->view('vet/add-medical-record', $data);
 }
 public function saveMedicalRecord()
@@ -1732,8 +1752,7 @@ public function saveMedicalRecord()
    $petId = (int)($_POST['pet_id'] ?? 0);
 $vetId = (int)$_SESSION['staff_user_id'];
 
-// No appointment is selected manually
-$appointmentId = null;
+$appointmentId = (int)($_POST['appointment_id'] ?? 0);
 
 $visitDate = trim($_POST['visit_date'] ?? '');
 $diagnosis = trim($_POST['diagnosis'] ?? '');
@@ -1741,7 +1760,7 @@ $treatment = trim($_POST['treatment'] ?? '');
 $prescription = trim($_POST['prescription'] ?? '');
 $followUpDate = trim($_POST['follow_up_date'] ?? '');
 $notes = trim($_POST['notes'] ?? '');
-$status = trim($_POST['status'] ?? 'Completed');
+$status = 'Completed';
 
     if (
         $petId <= 0 ||
@@ -1831,6 +1850,13 @@ $status = trim($_POST['status'] ?? 'Completed');
     if (!$saved) {
         die('The medical record could not be saved.');
     }
+    if ($appointmentId > 0) {
+    $this->appointmentModel->markAsCompleted(
+        $appointmentId,
+        $vetId,
+        $petId
+    );
+}
 
     header(
         'Location: ' .
