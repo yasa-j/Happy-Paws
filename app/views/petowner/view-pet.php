@@ -47,9 +47,26 @@ $activePage = 'pets';
             <div class="pet-profile-card">
 
                 <!-- Pet Image -->
+                <!-- Pet Image -->
                 <div class="pet-profile-image">
 
-                    <div class="pet-image-placeholder"></div>
+                    <?php if (!empty($pet->photo)): ?>
+
+                        <img
+                            src="<?php echo URLROOT . '/' . htmlspecialchars($pet->photo); ?>"
+                            alt="<?php echo htmlspecialchars($pet->name); ?>"
+                            class="pet-profile-photo"
+                        >
+
+                    <?php else: ?>
+
+                        <img
+                            src="<?php echo URLROOT; ?>/Assets/default-pet.png"
+                            alt="Default pet image"
+                            class="pet-profile-photo"
+                        >
+
+                    <?php endif; ?>
 
                 </div>
 

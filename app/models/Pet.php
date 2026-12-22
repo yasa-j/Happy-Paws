@@ -16,6 +16,7 @@ class Pet
     |--------------------------------------------------------------------------
     */
 
+    
     public function addPet($data)
     {
         $this->db->query(
@@ -30,7 +31,8 @@ class Pet
                 weight_kg,
                 color,
                 microchip_number,
-                allergies
+                allergies,
+                photo
             )
             VALUES
             (
@@ -43,13 +45,12 @@ class Pet
                 :weight_kg,
                 :color,
                 :microchip_number,
-                :allergies
+                :allergies,
+                :photo
             )"
         );
 
-
         // Bind the values
-
         $this->db->bind(':user_id', $data['user_id']);
         $this->db->bind(':name', $data['name']);
         $this->db->bind(':species', $data['species']);
@@ -60,19 +61,16 @@ class Pet
         $this->db->bind(':color', $data['color']);
         $this->db->bind(':microchip_number', $data['microchip_number']);
         $this->db->bind(':allergies', $data['allergies']);
-
+        $this->db->bind(':photo', $data['photo'] ?? null);
 
         // Execute INSERT
-
         if ($this->db->execute()) {
-
-            // Return the newly created pet ID
-
             return $this->db->lastInsertId();
         }
 
         return false;
     }
+
 
 
     /*
@@ -125,11 +123,12 @@ class Pet
     |--------------------------------------------------------------------------
     */
 
+    
     public function updatePet($data)
     {
         $this->db->query(
             "UPDATE pets
-             SET
+            SET
                 name = :name,
                 species = :species,
                 breed = :breed,
@@ -138,14 +137,13 @@ class Pet
                 weight_kg = :weight_kg,
                 color = :color,
                 microchip_number = :microchip_number,
-                allergies = :allergies
-             WHERE pet_id = :pet_id
-             AND user_id = :user_id"
+                allergies = :allergies,
+                photo = :photo
+            WHERE pet_id = :pet_id
+            AND user_id = :user_id"
         );
 
-
         // Bind the updated values
-
         $this->db->bind(':name', $data['name']);
         $this->db->bind(':species', $data['species']);
         $this->db->bind(':breed', $data['breed']);
@@ -155,17 +153,16 @@ class Pet
         $this->db->bind(':color', $data['color']);
         $this->db->bind(':microchip_number', $data['microchip_number']);
         $this->db->bind(':allergies', $data['allergies']);
+        $this->db->bind(':photo', $data['photo'] ?? null);
 
         // Bind IDs
-
         $this->db->bind(':pet_id', $data['pet_id']);
         $this->db->bind(':user_id', $data['user_id']);
 
-
         // Execute UPDATE
-
         return $this->db->execute();
     }
+
 
     /*
     |--------------------------------------------------------------------------

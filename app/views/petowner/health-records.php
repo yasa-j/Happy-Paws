@@ -87,7 +87,19 @@ $activePage = 'health-records';
         <div class="pet-summary-left">
 
             <div class="pet-image">
-                <?= ($pet->species === 'Cat') ? '🐱' : '🐶' ?>
+                <?php if (!empty($pet->photo)): ?>
+                    <img
+                        src="<?= URLROOT . '/' . htmlspecialchars($pet->photo) ?>"
+                        alt="<?= htmlspecialchars($pet->name) ?>"
+                        class="health-pet-photo"
+                    >
+                <?php else: ?>
+                    <img
+                        src="<?= URLROOT ?>/Assets/default-pet.png"
+                        alt="Default pet image"
+                        class="health-pet-photo"
+                    >
+                <?php endif; ?>
             </div>
 
             <div class="pet-main-info">

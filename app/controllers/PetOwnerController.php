@@ -588,6 +588,82 @@ class PetOwnerController extends Controller
 
 
             // Prepare data for the Pet model
+            // Handle pet photo upload
+            $photoPath = null;
+
+            // Check whether a photo was selected
+            if (isset($_FILES['petPhoto']) && $_FILES['petPhoto']['error'] !== UPLOAD_ERR_NO_FILE) {
+
+                $photo = $_FILES['petPhoto'];
+
+                // Check for upload errors
+                if ($photo['error'] !== UPLOAD_ERR_OK) {
+
+                    $errors[] = 'There was a problem uploading the photo. Please try again.';
+
+                } elseif ($photo['size'] > 5 * 1024 * 1024) {
+
+                    // Maximum file size: 5 MB
+                    $errors[] = 'The pet photo must be smaller than 5 MB.';
+
+                } else {
+
+                    // Check the actual file type
+                    $fileInfo = finfo_open(FILEINFO_MIME_TYPE);
+                    $mimeType = finfo_file($fileInfo, $photo['tmp_name']);
+                    finfo_close($fileInfo);
+
+                    // Allow only these image formats
+                    $allowedTypes = [
+                        'image/jpeg' => 'jpg',
+                        'image/png'  => 'png',
+                        'image/webp' => 'webp'
+                    ];
+
+                    if (!array_key_exists($mimeType, $allowedTypes)) {
+
+                        $errors[] = 'Please upload a JPG, PNG, or WEBP image.';
+
+                    } else {
+
+                        // Create a unique file name
+                        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mimeType];
+
+                        // Physical folder where the image will be stored
+                        $uploadDirectory = dirname(APPROOT) . '/public/uploads/pets/';
+
+                        // Full destination path
+                        $destination = $uploadDirectory . $fileName;
+
+                        // Move the uploaded image into the pets folder
+                        if (move_uploaded_file($photo['tmp_name'], $destination)) {
+
+                            // Save this relative path in the database
+                            $photoPath = 'uploads/pets/' . $fileName;
+
+                        } else {
+
+                            $errors[] = 'Could not save the pet photo. Please try again.';
+
+                        }
+                    }
+                }
+            }
+
+            // Check whether photo upload produced any errors
+            if (!empty($errors)) {
+
+                $data = [
+                    'activePage' => 'pets',
+                    'errors' => $errors
+                ];
+
+                $this->view('petowner/register-pet', $data);
+                return;
+            }
+
+
+            // Prepare the data for the Pet model
             $petData = [
                 'user_id' => $userId,
                 'name' => $name,
@@ -598,14 +674,9 @@ class PetOwnerController extends Controller
                 'weight_kg' => $weight,
                 'color' => $color,
                 'microchip_number' => $microchipNumber,
-                'allergies' => $allergies
+                'allergies' => $allergies,
+                'photo' => $photoPath
             ];
-
-
-            /*
-            * Photo is intentionally not included.
-            * The photo field is only for the UI and is not saved.
-            */
 
             $saved = $this->petModel->addPet($petData);
 
@@ -825,6 +896,76 @@ class PetOwnerController extends Controller
                 return;
             }
 
+            // Keep the current photo if no new photo is uploaded
+            $photo = $pet->photo;
+
+            // Handle a newly uploaded photo
+            if (
+                isset($_FILES['petPhoto']) &&
+                $_FILES['petPhoto']['error'] !== UPLOAD_ERR_NO_FILE
+            ) {
+                $file = $_FILES['petPhoto'];
+
+                // Check for upload errors
+                if ($file['error'] !== UPLOAD_ERR_OK) {
+                    $errors[] = 'There was an error uploading the photo.';
+                }
+
+                // Check file size (maximum 5 MB)
+                elseif ($file['size'] > 5 * 1024 * 1024) {
+                    $errors[] = 'The photo must be smaller than 5 MB.';
+                }
+
+                else {
+                    // Check the actual file type
+                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                    $mimeType = finfo_file($finfo, $file['tmp_name']);
+                    finfo_close($finfo);
+
+                    $allowedTypes = [
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/webp' => 'webp'
+                    ];
+
+                    if (!array_key_exists($mimeType, $allowedTypes)) {
+                        $errors[] = 'Only JPG, PNG, and WEBP images are allowed.';
+                    } else {
+                        // Generate a unique filename
+                        $fileName = bin2hex(random_bytes(16)) . '.' . $allowedTypes[$mimeType];
+
+                        // Upload directory
+                        $uploadDirectory = dirname(APPROOT) . '/public/uploads/pets/';
+
+                        // Create directory if it does not exist
+                        if (!is_dir($uploadDirectory)) {
+                            mkdir($uploadDirectory, 0777, true);
+                        }
+
+                        $destination = $uploadDirectory . $fileName;
+
+                        // Move uploaded image
+                        if (move_uploaded_file($file['tmp_name'], $destination)) {
+                            $photo = 'uploads/pets/' . $fileName;
+                        } else {
+                            $errors[] = 'Could not save the uploaded photo.';
+                        }
+                    }
+                }
+            }
+
+            // Display upload errors before updating the database
+            if (!empty($errors)) {
+                $data = [
+                    'activePage' => 'pets',
+                    'pet' => $pet,
+                    'errors' => $errors
+                ];
+
+                $this->view('petowner/edit-pet', $data);
+                return;
+            }
+
 
             // Prepare updated pet data
             $petData = [
@@ -838,7 +979,8 @@ class PetOwnerController extends Controller
                 'weight_kg' => $weight,
                 'color' => $color,
                 'microchip_number' => $microchipNumber,
-                'allergies' => $allergies
+                'allergies' => $allergies,
+                'photo' => $photo
             ];
 
 

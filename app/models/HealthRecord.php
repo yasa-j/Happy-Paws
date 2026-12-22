@@ -28,7 +28,8 @@ class HealthRecord
                 p.date_of_birth,
                 p.weight_kg,
                 p.microchip_number,
-                p.allergies
+                p.allergies,
+                p.photo
 
             FROM pets p
 

@@ -43,6 +43,7 @@ $activePage = 'pets';
 
                 <form
                     method="POST"
+                    enctype="multipart/form-data"
                     action="<?php echo URLROOT; ?>/petowner/editPet/<?php echo $pet->pet_id; ?>"
                 >
 
@@ -231,6 +232,7 @@ $activePage = 'pets';
 
 
                     <!-- Photo -->
+                    
                     <div class="photo-section">
 
                         <h2 class="form-section-title">
@@ -243,14 +245,28 @@ $activePage = 'pets';
                                 Upload a new photo of your pet (optional).
                             </p>
 
+                            <?php if (!empty($pet->photo)): ?>
+
+                                <div class="current-pet-photo">
+                                    <p>Current photo:</p>
+
+                                    <img
+                                        src="<?php echo URLROOT . '/' . htmlspecialchars($pet->photo); ?>"
+                                        alt="<?php echo htmlspecialchars($pet->name); ?>"
+                                        width="120"
+                                    >
+                                </div>
+
+                            <?php endif; ?>
+
                             <input
                                 type="file"
-                                name="pet_photo"
-                                accept="image/*"
+                                name="petPhoto"
+                                accept="image/jpeg,image/png,image/webp"
                             >
 
                             <div class="form-note">
-                                Photo upload is optional and is not stored in the database.
+                                Leave empty to keep the current photo.
                             </div>
 
                         </div>

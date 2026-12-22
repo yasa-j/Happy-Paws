@@ -122,6 +122,7 @@
                 id="registerPetForm"
                 class="hp-register-form"
                 method="POST"
+                enctype="multipart/form-data"
                 action="<?php echo URLROOT; ?>/petowner/registerPet"
             >
 

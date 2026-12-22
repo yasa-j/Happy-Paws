@@ -488,21 +488,24 @@ $careTimeline = array_slice($careTimeline, 0, 5);
 
                     <div class="hp-pet-profile">
 
-                        <div class="hp-pet-avatar" aria-hidden="true">
-                            <?php
-                            $species = strtolower((string) ($selectedPet->species ?? ''));
+                        <div class="hp-pet-avatar">
 
-                            if (strpos($species, 'cat') !== false) {
-                                $petImage = URLROOT . '/Assets/cat.png';
-                                $petAlt = 'Cat';
-                            } else {
-                                $petImage = URLROOT . '/Assets/dog.png';
-                                $petAlt = 'Dog';
-                            }
-                            ?>
+                            <?php if (!empty($selectedPet->photo)): ?>
 
-                            <img src="<?php echo htmlspecialchars($petImage); ?>"
-                                alt="<?php echo $petAlt; ?>">
+                                <img
+                                    src="<?php echo URLROOT . '/' . htmlspecialchars($selectedPet->photo); ?>"
+                                    alt="<?php echo $e($selectedPet->name); ?>"
+                                >
+
+                            <?php else: ?>
+
+                                <img
+                                    src="<?php echo URLROOT; ?>/Assets/default-pet.png"
+                                    alt="Default pet image"
+                                >
+
+                            <?php endif; ?>
+
                         </div>
 
                         <div class="hp-pet-main-details">

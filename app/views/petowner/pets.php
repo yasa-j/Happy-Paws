@@ -212,15 +212,27 @@ if (!empty($_SESSION['pet_edit_success'])) {
                             <div class="pet-card-top">
 
 
+                                
                                 <!-- Pet image -->
                                 <div class="pet-image">
 
-                                    <!--
-                                         Pet photos are not stored in the database.
-                                         Therefore, display the placeholder.
-                                    -->
+                                    <?php if (!empty($pet->photo)): ?>
 
-                                    <div class="pet-image-placeholder"></div>
+                                        <img
+                                            src="<?php echo URLROOT . '/' . htmlspecialchars($pet->photo); ?>"
+                                            alt="<?php echo htmlspecialchars($pet->name); ?>"
+                                            class="pet-photo"
+                                        >
+
+                                    <?php else: ?>
+
+                                        <img
+                                            src="<?php echo URLROOT; ?>/Assets/default-pet.png"
+                                            alt="Default pet image"
+                                            class="pet-photo"
+                                        >
+
+                                    <?php endif; ?>
 
                                 </div>
 
