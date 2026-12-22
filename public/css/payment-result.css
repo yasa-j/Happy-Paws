@@ -1,0 +1,123 @@
+
+.payment-result-page {
+    min-height: 80vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 20px;
+    background: #f6f8fb;
+}
+
+.payment-result-card {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    padding: 45px 40px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.07);
+}
+
+.result-icon {
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 22px;
+    font-size: 42px;
+    font-weight: 600;
+}
+
+.success-icon {
+    background: #e5f7ed;
+    color: #20a05a;
+}
+
+.pending-icon {
+    background: #fff4dc;
+    color: #d99a16;
+}
+
+.failed-icon {
+    background: #fdeaea;
+    color: #dc4444;
+}
+
+.payment-result-card h2 {
+    font-size: 27px;
+    color: #263238;
+    margin-bottom: 12px;
+}
+
+.result-message {
+    color: #718096;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.payment-details {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+    text-align: left;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0;
+}
+
+.detail-row + .detail-row {
+    border-top: 1px solid #e8edf2;
+}
+
+.detail-row span {
+    color: #718096;
+    font-size: 14px;
+}
+
+.detail-row strong {
+    color: #263238;
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.result-button {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: #16834a;
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 9px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.result-button:hover {
+    background: #116b3c;
+}
+
+.brand-footer {
+    color: #a0aab5;
+    font-size: 12px;
+    margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+    .payment-result-card {
+        padding: 35px 22px;
+    }
+
+    .payment-result-card h2 {
+        font-size: 23px;
+    }
+}

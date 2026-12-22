@@ -7,7 +7,7 @@ class Notification
 
     public function __construct()
     {
-        $this->db = new Database();
+        $this->db = Database::getInstance();
     }
 
     // Get notifications belonging to one user.

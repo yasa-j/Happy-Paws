@@ -8,7 +8,7 @@ class Appointment
     {
         // Create the database connection
         // Kept exactly as in the member's code
-        $this->db = new Database();
+        $this->db = Database::getInstance();
     }
 
 
@@ -54,8 +54,8 @@ class Appointment
         $this->db->bind(':appointment_date', $data['appointment_date']);
         $this->db->bind(':appointment_time', $data['appointment_time']);
 
-        // New appointments are created as Confirmed
-        $this->db->bind(':status', 'Confirmed');
+        // New appointments remain pending until the booking fee is paid
+        $this->db->bind(':status', 'Pending');
 
         $this->db->bind(':reason', $data['reason']);
 
@@ -84,7 +84,7 @@ class Appointment
              WHERE vet_id = :vet_id
              AND appointment_date = :appointment_date
              AND appointment_time = :appointment_time
-             AND status != 'Cancelled'
+             AND status NOT IN ('Cancelled', 'Expired')
              LIMIT 1"
         );
 
@@ -119,7 +119,7 @@ class Appointment
             AND appointment_date = :appointment_date
             AND appointment_time = :appointment_time
             AND appointment_id != :appointment_id
-            AND status != 'Cancelled'
+            AND status NOT IN ('Cancelled', 'Expired')
             LIMIT 1"
         );
 
@@ -150,7 +150,7 @@ class Appointment
             FROM appointments
             WHERE vet_id = :vet_id
             AND appointment_date = :appointment_date
-            AND status != 'Cancelled'
+            AND status NOT IN ('Cancelled', 'Expired')
         ";
 
         // When rescheduling, exclude the current appointment
@@ -212,7 +212,7 @@ class Appointment
             LEFT JOIN users u ON a.vet_id = u.user_id
             LEFT JOIN services s ON a.service_id = s.service_id
             WHERE a.user_id = :user_id
-            AND a.status != 'Cancelled'
+            AND a.status NOT IN ('Cancelled', 'Expired')
             AND (
                 a.appointment_date > CURDATE()
                 OR (
@@ -357,6 +357,7 @@ class Appointment
 
             WHERE a.vet_id = :vet_id
               AND a.appointment_date = CURDATE()
+              AND a.status NOT IN ('Cancelled', 'Expired')
 
             ORDER BY a.appointment_time ASC"
         );
@@ -415,7 +416,7 @@ class Appointment
 
             WHERE a.vet_id = :vet_id
               AND a.appointment_date > CURDATE()
-              AND a.status != 'Cancelled'
+              AND a.status NOT IN ('Cancelled', 'Expired')
 
             ORDER BY a.appointment_date ASC,
                      a.appointment_time ASC"
@@ -465,7 +466,7 @@ class Appointment
                 ON a.service_id = s.service_id
 
             WHERE a.vet_id = :vet_id
-              AND a.status != 'Cancelled'
+              AND a.status NOT IN ('Cancelled', 'Expired')
 
             ORDER BY a.appointment_date ASC,
                      a.appointment_time ASC"
@@ -488,7 +489,7 @@ public function getTodayAppointmentCount()
         "SELECT COUNT(*) AS total
          FROM appointments
          WHERE appointment_date = CURDATE()
-         AND status != 'Cancelled'"
+         AND status NOT IN ('Cancelled', 'Expired')"
     );
 
     $result = $this->db->single();
@@ -511,7 +512,7 @@ public function getWeeklyAppointmentCounts()
             COUNT(*) AS total
          FROM appointments
          WHERE YEARWEEK(appointment_date, 1) = YEARWEEK(CURDATE(), 1)
-         AND status != 'Cancelled'
+         AND status NOT IN ('Cancelled', 'Expired')
          GROUP BY DAYOFWEEK(appointment_date)"
     );
 
@@ -633,7 +634,7 @@ public function getRecentAppointments()
 
             WHERE vet_id = :vet_id
               AND appointment_date = CURDATE()
-              AND status != 'Cancelled'
+              AND status NOT IN ('Cancelled', 'Expired')
         ");
 
         $this->db->bind(':vet_id', $vetId);
@@ -676,7 +677,7 @@ public function getRecentAppointments()
 
             WHERE a.vet_id = :vet_id
               AND a.appointment_date = CURDATE()
-              AND a.status != 'Cancelled'
+              AND a.status NOT IN ('Cancelled', 'Expired')
 
             ORDER BY a.appointment_time ASC
         ");
@@ -714,7 +715,7 @@ public function getRecentAppointments()
                 ON a.service_id = s.service_id
 
             WHERE a.vet_id = :vet_id
-              AND a.status != 'Cancelled'
+              AND a.status NOT IN ('Cancelled', 'Expired')
 
               AND (
                     a.appointment_date > CURDATE()
@@ -864,7 +865,7 @@ public function getDashboardWeeklyCounts($vetId)
         AND YEARWEEK(appointment_date, 1) =
             YEARWEEK(CURDATE(), 1)
 
-        AND status != 'Cancelled'
+        AND status NOT IN ('Cancelled', 'Expired')
 
         GROUP BY WEEKDAY(appointment_date)
 
@@ -916,7 +917,7 @@ public function getDashboardWeeklyCounts($vetId)
 
             WHERE a.pet_id = :pet_id
                 AND a.user_id = :user_id
-                AND a.status != 'Cancelled'
+                AND a.status NOT IN ('Cancelled', 'Expired')
 
                 AND (
                     a.appointment_date > CURDATE()
@@ -981,7 +982,7 @@ public function getDashboardWeeklyCounts($vetId)
 
             AND (
                 a.appointment_date < CURDATE()
-                OR a.status IN ('Completed', 'Cancelled')
+                OR a.status IN ('Completed', 'Cancelled', 'No Show', 'Expired')
             )
 
             ORDER BY
@@ -1026,7 +1027,7 @@ public function getDashboardWeeklyCounts($vetId)
 
             AND (
                 appointment_date < CURDATE()
-                OR status IN ('Completed', 'Cancelled')
+                OR status IN ('Completed', 'Cancelled', 'No Show', 'Expired')
             )"
         );
 
@@ -1080,6 +1081,24 @@ public function getDashboardWeeklyCounts($vetId)
         );
 
         return $this->db->resultSet();
+    }
+
+    // Start a database transaction
+    public function beginTransaction()
+    {
+        return $this->db->beginTransaction();
+    }
+
+    // Commit the database transaction
+    public function commit()
+    {
+        return $this->db->commit();
+    }
+
+    // Roll back the database transaction
+    public function rollBack()
+    {
+        return $this->db->rollBack();
     }
 
 }

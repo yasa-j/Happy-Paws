@@ -8,6 +8,7 @@ class PetOwnerController extends Controller
     private $appointmentModel;
     private $vetScheduleModel;
     private $healthRecordModel;
+    private $paymentModel;
 
     public function __construct()
     {   // Check whether the user is logged in
@@ -28,6 +29,8 @@ class PetOwnerController extends Controller
         $this->healthRecordModel = $this->model('HealthRecord');
         // Load the Notification model
         $this->notificationModel = $this->model('Notification');
+        // Load the Payment model
+        $this->paymentModel = $this->model('Payment');
     }
     
     /*
@@ -910,7 +913,7 @@ class PetOwnerController extends Controller
                 'appointment_date' => trim($_POST['appointment_date'] ?? ''),
                 'appointment_time' => trim($_POST['appointment_time'] ?? ''),
                 'reason' => trim($_POST['reason'] ?? ''),
-                'status' => 'Confirmed'
+                'status' => 'Pending'
             ];
 
 
@@ -972,65 +975,72 @@ class PetOwnerController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Create Appointment
+            | Create Appointment and Booking Payment
             |--------------------------------------------------------------------------
             */
 
-            $appointmentId = $this->appointmentModel->createAppointment(
-                $appointmentData
-            );
+            try {
 
+                // Start database transaction
+                $this->appointmentModel->beginTransaction();
 
-            
-            if ($appointmentId) {
-
-                // Appointment successfully created
-
-                $notificationTitle = 'Appointment Confirmed';
-
-                // Check whether this notification already exists
-                $notificationExists = $this->notificationModel->notificationExists(
-                    $userId,
-                    'appointment',
-                    'appointment',
-                    $appointmentId,
-                    $notificationTitle
+                // Create appointment with Pending status
+                $appointmentId = $this->appointmentModel->createAppointment(
+                    $appointmentData
                 );
 
-                // Create a notification if one does not already exist
-                if (!$notificationExists) {
-
-                    $formattedDate = date(
-                        'F j, Y',
-                        strtotime($appointmentData['appointment_date'])
-                    );
-
-                    $formattedTime = date(
-                        'g:i A',
-                        strtotime($appointmentData['appointment_time'])
-                    );
-
-                    $this->notificationModel->createNotification([
-                        'user_id' => $userId,
-                        'notification_type' => 'appointment',
-                        'title' => $notificationTitle,
-                        'message' => 'Your appointment has been confirmed for '
-                            . $formattedDate . ' at ' . $formattedTime . '.',
-                        'related_type' => 'appointment',
-                        'related_id' => $appointmentId,
-                        'action_label' => 'View Appointment',
-                        'action_url' => URLROOT . '/petowner/upcomingAppointments',
-                        'priority' => 'normal'
-                    ]);
+                if (!$appointmentId) {
+                    throw new Exception('Unable to create appointment.');
                 }
 
-                // Redirect after successful booking
-                echo "<script>
-                    alert('Appointment booked successfully!');
-                    window.location.href = '" . URLROOT . "/petowner/upcomingAppointments';
-                </script>";
+                // Get booking fee settings
+                $bookingFeeSettings = $this->paymentModel->getBookingFeeSettings();
 
+                if (!$bookingFeeSettings) {
+                    throw new Exception('Booking fee settings could not be loaded.');
+                }
+
+                // Format booking fee
+                $bookingFee = number_format(
+                    (float) $bookingFeeSettings->setting_value,
+                    2,
+                    '.',
+                    ''
+                );
+
+                // Generate unique PayHere order ID
+                $orderId = 'HPB-' . $appointmentId . '-' . bin2hex(random_bytes(8));
+
+                // Create pending booking payment
+                $paymentId = $this->paymentModel->createBookingFeePayment(
+                    $appointmentId,
+                    $bookingFee,
+                    $orderId
+                );
+
+                if (!$paymentId) {
+                    throw new Exception('Unable to create booking payment.');
+                }
+
+                // Commit both database records
+                $this->appointmentModel->commit();
+
+                // Store order ID in session
+                $_SESSION['pending_payment_order'] = $orderId;
+
+                // Redirect to PayHere checkout
+                header('Location: ' . URLROOT . '/payment/paymentCheckout');
                 exit;
+
+            } catch (Throwable $e) {
+
+                // Roll back database changes if an error occurs
+                $this->appointmentModel->rollBack();
+
+                // Log error for debugging
+                error_log('Appointment booking error: ' . $e->getMessage());
+
+                die('Unable to process your appointment booking. Please try again.');
             }
 
         }
@@ -1076,6 +1086,8 @@ class PetOwnerController extends Controller
     |--------------------------------------------------------------------------
     | Returns the booked times for a vet on a date as JSON, e.g. ["09:00","10:30"]
     */
+    
+    
     public function getBookedSlots()
     {
         header('Content-Type: application/json');
@@ -1083,23 +1095,117 @@ class PetOwnerController extends Controller
         $vetId = (int) ($_GET['vet_id'] ?? 0);
         $date  = $_GET['date'] ?? '';
 
-        // Basic validation
-        if ($vetId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        // Validate veterinarian ID and date.
+        if (
+            $vetId <= 0 ||
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+        ) {
             echo json_encode([]);
             exit;
         }
 
-        $booked = $this->appointmentModel->getBookedTimesForVetDate($vetId, $date);
+        // Get existing booked appointments.
+        $booked = $this->appointmentModel->getBookedTimesForVetDate(
+            $vetId,
+            $date
+        );
+
+        // Get veterinarian unavailable periods.
+        $unavailability = $this->vetScheduleModel->getUnavailabilityByVetAndDate(
+            $vetId,
+            $date
+        );
 
         $times = [];
 
+        // Add existing booked appointment times.
         foreach ($booked as $row) {
-            $times[] = date('H:i', strtotime($row->appointment_time));
+
+            $times[] = date(
+                'H:i',
+                strtotime($row->appointment_time)
+            );
+
         }
+
+        // Check each unavailable period.
+        foreach ($unavailability as $period) {
+
+            // Both NULL values mean the vet is unavailable all day.
+            if (
+                $period->start_time === null &&
+                $period->end_time === null
+            ) {
+                echo json_encode(['FULL_DAY_UNAVAILABLE']);
+                exit;
+            }
+
+            // Convert unavailable times into timestamps.
+            $unavailableStart = strtotime($period->start_time);
+            $unavailableEnd = strtotime($period->end_time);
+
+            // Clinic working periods.
+            $dayOfWeek = (int) date('w', strtotime($date));
+
+            $workingPeriods = [];
+
+            // Monday to Friday.
+            if ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
+
+                $workingPeriods = [
+                    ['09:00:00', '13:00:00'],
+                    ['14:00:00', '17:00:00']
+                ];
+
+            }
+            // Saturday.
+            elseif ($dayOfWeek === 6) {
+
+                $workingPeriods = [
+                    ['09:00:00', '13:00:00']
+                ];
+
+            }
+
+            // Generate 30-minute slots.
+            foreach ($workingPeriods as $workingPeriod) {
+
+                $periodStart = strtotime($workingPeriod[0]);
+                $periodEnd = strtotime($workingPeriod[1]);
+
+                for (
+                    $slotStart = $periodStart;
+                    $slotStart < $periodEnd;
+                    $slotStart += 30 * 60
+                ) {
+
+                    $slotEnd = $slotStart + (30 * 60);
+
+                    // Check whether the appointment overlaps
+                    // the veterinarian's unavailable period.
+                    if (
+                        $slotStart < $unavailableEnd &&
+                        $slotEnd > $unavailableStart
+                    ) {
+
+                        $times[] = date('H:i', $slotStart);
+
+                    }
+
+                }
+
+            }
+
+        }
+
+        // Remove duplicate times.
+        $times = array_values(array_unique($times));
 
         echo json_encode($times);
         exit;
     }
+
+
 
     public function upcomingAppointments()
     {

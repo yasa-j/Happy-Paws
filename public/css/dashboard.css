@@ -494,14 +494,18 @@
 
 .hp-vaccine-list {
     display: grid;
+    width: 100%;
+    min-width: 0;
 }
 
 .hp-vaccine-item {
     display: grid;
-    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    gap: 12px;
-    padding: 15px 0;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+    padding: 17px 0;
     border-bottom: 1px solid #edf1f1;
 }
 
@@ -521,18 +525,29 @@
 }
 
 .hp-vaccine-info h3 {
-    margin: 1px 0 7px;
+    margin: 1px 0 9px;
     color: #34494d;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 750;
     line-height: 1.5;
+    overflow-wrap: break-word;
+    word-break: normal;
 }
 
 .hp-vaccine-info p {
-    margin: 4px 0;
+    margin: 5px 0;
     color: #849195;
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.6;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.hp-vaccine-item .hp-status-badge {
+    justify-self: end;
+    min-width: 105px;
+    max-width: 130px;
+    margin-top: 1px;
 }
 
 .hp-status-badge {
@@ -931,21 +946,19 @@
         gap: 14px;
     }
 
+    
     .hp-vaccine-item {
-        grid-template-columns: 34px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 10px;
-    }
-
-    .hp-vaccine-symbol {
-        width: 34px;
-        height: 34px;
     }
 
     .hp-vaccine-item .hp-status-badge {
         grid-column: 2;
-        justify-self: start;
-        max-width: 100%;
+        justify-self: end;
+        min-width: 85px;
+        max-width: 110px;
     }
+
 
     .hp-timeline-title-row {
         flex-direction: column;
